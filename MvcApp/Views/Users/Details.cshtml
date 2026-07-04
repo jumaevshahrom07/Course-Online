@@ -1,0 +1,50 @@
+@model MvcApp.Models.User.UserDto
+
+<div class="page-header">
+    <h1>@ViewData["Title"]</h1>
+    <p>@ViewData["PageDescription"]</p>
+</div>
+
+<div class="card" style="max-width:600px;">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4 text-muted">Full Name</dt>
+            <dd class="col-sm-8 fw-semibold">@Model.FullName</dd>
+
+            <dt class="col-sm-4 text-muted">Email</dt>
+            <dd class="col-sm-8">@Model.Email</dd>
+
+            <dt class="col-sm-4 text-muted">Phone</dt>
+            <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "—" : Model.PhoneNumber)</dd>
+
+            <dt class="col-sm-4 text-muted">Roles</dt>
+            <dd class="col-sm-8">
+                @foreach (var role in Model.Roles)
+                {
+                    <span class="badge bg-soft-primary me-1">@role</span>
+                }
+            </dd>
+
+            <dt class="col-sm-4 text-muted">Registered</dt>
+            <dd class="col-sm-8">@Model.CreatedAt.ToString("dd MMM yyyy")</dd>
+
+            @if (Model.Roles.Contains("Student"))
+            {
+                <dt class="col-sm-4 text-muted">On leaderboard</dt>
+                <dd class="col-sm-8">
+                    @if (Model.ShowOnLeaderboard)
+                    {
+                        <span class="badge status-pill status-pill-published">Visible</span>
+                    }
+                    else
+                    {
+                        <span class="badge status-pill status-pill-draft">Hidden</span>
+                    }
+                </dd>
+            }
+        </dl>
+        <hr />
+        <a class="btn btn-outline-primary" asp-action="EditRole" asp-route-id="@Model.Id"><i class="bi bi-person-gear"></i> Edit</a>
+        <a class="btn btn-outline-secondary" asp-action="Index"><i class="bi bi-arrow-left"></i> Back to Users</a>
+    </div>
+</div>

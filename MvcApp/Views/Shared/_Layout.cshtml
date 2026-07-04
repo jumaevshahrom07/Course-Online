@@ -1,0 +1,260 @@
+@inject IConfiguration Configuration
+@{
+    var isLoggedIn = !string.IsNullOrEmpty(Context.Session.GetString("Token"));
+    var fullName   = Context.Session.GetString("FullName");
+    var email      = Context.Session.GetString("Email");
+    var role       = Context.Session.GetString("Role");
+    var avatarPath = Context.Session.GetString("AvatarPath");
+    var avatarUrl  = string.IsNullOrWhiteSpace(avatarPath)
+        ? null
+        : (avatarPath.StartsWith("http") ? avatarPath : $"{(Configuration["BackendApi:BaseUrl"] ?? "").TrimEnd('/')}{avatarPath}");
+}
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Online Courses</title>
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script>
+        /* Apply saved theme instantly to prevent flash */
+        (function() {
+            var t = localStorage.getItem('oc_lang') || 'ru';
+            var th = localStorage.getItem('oc_theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', th);
+            document.documentElement.setAttribute('data-bs-theme', th === 'dark' ? 'dark' : 'light');
+        })();
+    </script>
+</head>
+<body>
+
+<!-- Page progress bar -->
+<div id="page-progress"></div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+@if (!isLoggedIn)
+{
+    @RenderBody()
+}
+else
+{
+    @if (!string.IsNullOrEmpty(Context.Session.GetString("OriginalToken")))
+    {
+        <div class="impersonation-banner">
+            <i class="bi bi-person-badge"></i>
+            Вы вошли как <strong>@Context.Session.GetString("FullName")</strong> (impersonation)
+            <form asp-controller="Account" asp-action="StopImpersonating" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="impersonation-stop-btn">Вернуться в свой аккаунт</button>
+            </form>
+        </div>
+    }
+    <div class="app-shell">
+        <div class="app-body">
+            <!-- ── Sidebar ── -->
+            <aside class="sidebar" id="appSidebar">
+                @await Html.PartialAsync("_Sidebar")
+            </aside>
+
+            <!-- ── Main content ── -->
+            <div class="main-content">
+
+                <!-- ── Topbar ── -->
+                <header class="topbar">
+                    <!-- Toggle -->
+                    <button class="btn btn-sm d-flex align-items-center"
+                            id="sidebarToggle" type="button"
+                            style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:10px;width:36px;height:36px;"
+                            aria-label="Toggle menu">
+                        <i class="bi bi-list fs-5" style="color:var(--text);"></i>
+                    </button>
+
+                    <!-- Search -->
+                    <div class="topbar-search">
+                        <i class="bi bi-search search-icon"></i>
+                        <input type="search" id="topbarSearch" data-i18n="search_placeholder" placeholder="Поиск…" />
+                        <span class="search-shortcut">Ctrl+/</span>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="topbar-actions">
+
+                        <!-- Language picker -->
+                        <div class="lang-picker" title="Язык">
+                            <div class="lang-btn" onclick="toggleLangDropdown()">
+                                <i class="bi bi-globe2 lang-flag" id="langBtnFlag"></i>
+                                <span id="langBtnLabel">RU</span>
+                                <i class="bi bi-chevron-down" style="font-size:.65rem;color:var(--muted);"></i>
+                            </div>
+                            <div class="lang-dropdown" id="langDropdown">
+                                <div id="langOptions"></div>
+                            </div>
+                        </div>
+
+                        <!-- Theme toggle -->
+                        <div class="theme-toggle" onclick="toggleTheme()" title="Сменить тему (Ctrl+Shift+D)">
+                            <i class="bi bi-moon-fill" id="themeIcon"></i>
+                        </div>
+
+                        <!-- Settings -->
+                        <a href="@Url.Action("Index", "Settings")" class="settings-btn" title="Настройки">
+                            <i class="bi bi-gear-fill"></i>
+                        </a>
+
+                        <!-- Notifications -->
+                        <div style="position:relative;">
+                            <div class="notif-bell" id="notifBtn" onclick="toggleNotifPanel()" title="Уведомления">
+                                <i class="bi bi-bell-fill" style="font-size:.9rem;"></i>
+                                <span class="notif-badge" id="notifBadge"></span>
+                            </div>
+                            <!-- Notification panel -->
+                            <div class="notif-panel" id="notifPanel">
+                                <div class="notif-panel-header">
+                                    <span id="notifTitle">Уведомления</span>
+                                    <span style="color:var(--primary);cursor:pointer;font-size:.8rem;font-weight:500;"
+                                          id="notifClear" onclick="clearNotifs()">Очистить все</span>
+                                </div>
+                                <div class="notif-list" id="notifList"></div>
+                                <div class="notif-panel-footer">Посмотреть все</div>
+                            </div>
+                        </div>
+
+                        <!-- User info / profile -->
+                        <div class="user-picker">
+                            <div class="user-picker-trigger" onclick="toggleUserPanel()">
+                                <div class="d-none d-sm-flex flex-column text-end" style="line-height:1.2;">
+                                    <span class="fw-semibold" style="font-size:.82rem;color:var(--text);">@(fullName ?? "User")</span>
+                                    <span style="font-size:.72rem;color:var(--muted);">@email</span>
+                                </div>
+                                @if (avatarUrl is not null)
+                                {
+                                    <img src="@avatarUrl" alt="Avatar" class="rounded-circle" style="width:36px;height:36px;flex-shrink:0;object-fit:cover;" />
+                                }
+                                else
+                                {
+                                    <div class="rounded-circle bg-soft-primary d-flex align-items-center justify-content-center"
+                                         style="width:36px;height:36px;flex-shrink:0;">
+                                        <i class="bi bi-person-fill"></i>
+                                    </div>
+                                }
+                            </div>
+                            <div class="user-panel" id="userPanel">
+                                <div class="user-panel-header">
+                                    @if (avatarUrl is not null)
+                                    {
+                                        <img src="@avatarUrl" alt="Avatar" class="rounded-circle" style="width:42px;height:42px;flex-shrink:0;object-fit:cover;" />
+                                    }
+                                    else
+                                    {
+                                        <div class="rounded-circle bg-soft-primary d-flex align-items-center justify-content-center"
+                                             style="width:42px;height:42px;flex-shrink:0;">
+                                            <i class="bi bi-person-fill" style="font-size:1.1rem;"></i>
+                                        </div>
+                                    }
+                                    <div style="line-height:1.25;min-width:0;">
+                                        <div class="fw-semibold" style="font-size:.88rem;color:var(--text);">@(fullName ?? "User")</div>
+                                        <div style="font-size:.74rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;">@email</div>
+                                    </div>
+                                </div>
+                                <div class="user-panel-role role-@((role ?? "Student").ToLower())">
+                                    <i class="bi bi-shield-lock-fill"></i>
+                                    <span>@(role ?? "Student")</span>
+                                </div>
+                                <div class="user-panel-divider"></div>
+                                <a href="@Url.Action("Index", "Settings")" class="user-panel-logout user-panel-link" style="text-decoration:none;">
+                                    <i class="bi bi-gear-fill"></i>
+                                    <span>Settings</span>
+                                </a>
+                                <form asp-controller="Account" asp-action="Logout" method="post" class="mb-0">
+                                    <button type="submit" class="user-panel-logout">
+                                        <i class="bi bi-box-arrow-right"></i>
+                                        <span data-i18n="logout">Выйти</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- ── Page content ── -->
+                <div class="page-content">
+                    @if (TempData["SuccessMessage"] is not null)
+                    {
+                        <div class="alert alert-success d-flex align-items-center gap-2" data-autohide="true">
+                            <i class="bi bi-check-circle-fill"></i>
+                            <span>@TempData["SuccessMessage"]</span>
+                        </div>
+                    }
+                    @if (TempData["ErrorMessage"] is not null)
+                    {
+                        <div class="alert alert-danger d-flex align-items-center gap-2">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                            <span>@TempData["ErrorMessage"]</span>
+                        </div>
+                    }
+                    @if (TempData["InfoMessage"] is not null)
+                    {
+                        <div class="alert alert-info d-flex align-items-center gap-2" data-autohide="true">
+                            <i class="bi bi-info-circle-fill"></i>
+                            <span>@TempData["InfoMessage"]</span>
+                        </div>
+                    }
+
+                    @RenderBody()
+                </div>
+
+                <!-- ── Footer / Status bar ── -->
+                <footer class="app-footer">
+                    <div class="footer-left">
+                        <!-- Live clock -->
+                        <div class="footer-clock">
+                            <i class="bi bi-clock-fill"></i>
+                            <span id="footerClock">00:00:00</span>
+                        </div>
+                        <span class="footer-divider">·</span>
+                        <!-- Date -->
+                        <div class="footer-date">
+                            <i class="bi bi-calendar3"></i>
+                            <span id="footerDate"></span>
+                        </div>
+                    </div>
+                    <div class="footer-right">
+                        <!-- System status -->
+                        <div class="footer-status">
+                            <span class="status-dot"></span>
+                            <span id="footerStatus">Система активна</span>
+                        </div>
+                        <span class="footer-divider">·</span>
+                        <span id="footerCopy">© 2025 Online Courses</span>
+                        <span class="footer-divider">·</span>
+                        <span style="font-size:.7rem;color:var(--border);">
+                            <span class="kbd">Ctrl+/</span> поиск &nbsp;
+                            <span class="kbd">Ctrl+⇧+D</span> тема
+                        </span>
+                    </div>
+                </footer>
+
+            </div><!-- /main-content -->
+        </div><!-- /app-body -->
+    </div><!-- /app-shell -->
+
+    <partial name="_AiAssistant" model="@role" />
+}
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+<script src="~/js/i18n.js" asp-append-version="true"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/spotlight.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

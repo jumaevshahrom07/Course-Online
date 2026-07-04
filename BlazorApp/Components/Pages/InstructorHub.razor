@@ -1,0 +1,220 @@
+@page "/instructor"
+@rendermode InteractiveServer
+@using BlazorApp.Models
+@using BlazorApp.Services
+@inject IApiService ApiService
+@inject BlazorAuthState AuthState
+
+<h1>Instructor Hub</h1>
+<p style="color:var(--muted);margin-bottom:1.5rem;">Расписание, курсы и быстрая отметка посещаемости</p>
+
+<div class="bz-kpi-grid">
+    <div class="bz-kpi">
+        <div class="bz-kpi-value">@_courses.Count</div>
+        <div class="bz-kpi-label">Мои курсы</div>
+    </div>
+    <div class="bz-kpi">
+        <div class="bz-kpi-value">@_courses.Sum(c => c.EnrollmentCount)</div>
+        <div class="bz-kpi-label">Студентов всего</div>
+    </div>
+    <div class="bz-kpi">
+        @if (_nextSession is not null)
+        {
+            <div class="bz-kpi-value" style="font-size:1.1rem;">@_nextSession.CourseTitle</div>
+            <div class="bz-kpi-label">
+                @(_nextSession.IsToday ? "Сегодня" : _nextSession.NextOccurrenceStart.ToString("dd MMM")),
+                @_nextSession.NextOccurrenceStart.ToString("HH:mm")–@_nextSession.NextOccurrenceEnd.ToString("HH:mm")
+            </div>
+        }
+        else
+        {
+            <div class="bz-kpi-value" style="font-size:1.1rem;color:var(--muted);">—</div>
+            <div class="bz-kpi-label">Ближайшее занятие</div>
+        }
+    </div>
+</div>
+
+<div class="bz-card mb-3">
+    <div class="bz-card-header">Недельная сетка расписания</div>
+    @if (_weeklyGrid.Count == 0)
+    {
+        <p style="color:var(--muted);font-size:.85rem;">Расписание пока не заведено.</p>
+    }
+    else
+    {
+        <div class="bz-week-board">
+            @foreach (var day in _days)
+            {
+                var slots = _weeklyGrid.Where(s => s.DayOfWeek == day).OrderBy(s => s.StartTime).ToList();
+                <div class="bz-week-col">
+                    <div class="bz-week-head">@_dayNames[day]</div>
+                    <div class="bz-week-body">
+                        @if (!slots.Any())
+                        {
+                            <div class="bz-week-empty">—</div>
+                        }
+                        else
+                        {
+                            @foreach (var s in slots)
+                            {
+                                <div class="bz-week-slot">
+                                    <div class="mono">@s.StartTime.ToString("HH:mm")–@s.EndTime.ToString("HH:mm")</div>
+                                    <div style="color:var(--muted);">@s.CourseTitle</div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<div class="bz-card">
+    <div class="bz-card-header">Отметить посещаемость</div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-5">
+            <label class="bz-label">Курс</label>
+            <select class="bz-select" @bind="_selectedCourseId" @bind:after="OnCourseChanged">
+                <option value="">— Выберите курс —</option>
+                @foreach (var c in _courses)
+                {
+                    <option value="@c.Id">@c.Title</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label class="bz-label">Урок / занятие</label>
+            <select class="bz-select" @bind="_selectedLessonId" @bind:after="OnLessonChanged" disabled="@(_lessons.Count == 0)">
+                <option value="">— Выберите урок —</option>
+                @foreach (var l in _lessons)
+                {
+                    <option value="@l.Id">@l.Title</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    @if (_roster.Count > 0)
+    {
+        <div class="mb-2" style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+            @foreach (var s in _roster)
+            {
+                <div class="bz-roster-row">
+                    <input type="checkbox" class="bz-check" checked="@(_attendance[s.StudentId] == AttendanceStatus.Present)"
+                           @onchange="e => SetPresent(s.StudentId, (bool)(e.Value ?? false))" />
+                    <span style="flex:1;">@s.StudentName</span>
+                    <span class="bz-pill @(_attendance[s.StudentId] == AttendanceStatus.Present ? "bz-pill-green" : "bz-pill-red")">
+                        @(_attendance[s.StudentId] == AttendanceStatus.Present ? "Present" : "Absent")
+                    </span>
+                </div>
+            }
+        </div>
+
+        <button class="bz-btn bz-btn-primary mt-3" @onclick="SubmitAttendance" disabled="@_submitting">
+            @(_submitting ? "Сохраняем..." : "Сохранить посещаемость")
+        </button>
+
+        @if (!string.IsNullOrEmpty(_submitMessage))
+        {
+            <span class="bz-pill bz-pill-cyan mt-3" style="margin-left:.8rem;">@_submitMessage</span>
+        }
+    }
+    else if (!string.IsNullOrEmpty(_selectedLessonId))
+    {
+        <p style="color:var(--muted);font-size:.85rem;">На этот курс никто не записан.</p>
+    }
+</div>
+
+@code {
+    private readonly DayOfWeek[] _days = { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
+    private readonly Dictionary<DayOfWeek, string> _dayNames = new()
+    {
+        [DayOfWeek.Monday] = "Пн", [DayOfWeek.Tuesday] = "Вт", [DayOfWeek.Wednesday] = "Ср",
+        [DayOfWeek.Thursday] = "Чт", [DayOfWeek.Friday] = "Пт", [DayOfWeek.Saturday] = "Сб", [DayOfWeek.Sunday] = "Вс"
+    };
+
+    private List<CourseDto> _courses = new();
+    private List<ScheduleSlotDto> _weeklyGrid = new();
+    private NextSessionDto? _nextSession;
+
+    private string _selectedCourseId = "";
+    private string _selectedLessonId = "";
+    private List<LessonDto> _lessons = new();
+    private List<EnrollmentDto> _roster = new();
+    private Dictionary<string, AttendanceStatus> _attendance = new();
+    private bool _submitting;
+    private string? _submitMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var coursesResponse = await ApiService.GetAsync<PagedResult<CourseDto>>("api/courses?page=1&pageSize=500");
+        var allCourses = coursesResponse.Data?.Items ?? new List<CourseDto>();
+        _courses = AuthState.Role == "Instructor"
+            ? allCourses.Where(c => c.InstructorId == AuthState.UserId).ToList()
+            : allCourses;
+
+        var gridResponse = await ApiService.GetAsync<List<ScheduleSlotDto>>("api/my-schedule/grid");
+        _weeklyGrid = gridResponse.Data ?? new List<ScheduleSlotDto>();
+
+        var nextResponse = await ApiService.GetAsync<NextSessionDto>("api/my-schedule/next");
+        _nextSession = nextResponse.Data;
+    }
+
+    private async Task OnCourseChanged()
+    {
+        _selectedLessonId = "";
+        _roster.Clear();
+        _lessons.Clear();
+        _submitMessage = null;
+
+        if (string.IsNullOrEmpty(_selectedCourseId)) return;
+
+        var response = await ApiService.GetAsync<List<LessonDto>>($"api/courses/{_selectedCourseId}/lessons");
+        _lessons = (response.Data ?? new List<LessonDto>()).OrderBy(l => l.Order).ToList();
+    }
+
+    private async Task OnLessonChanged()
+    {
+        _roster.Clear();
+        _attendance.Clear();
+        _submitMessage = null;
+
+        if (string.IsNullOrEmpty(_selectedLessonId) || string.IsNullOrEmpty(_selectedCourseId)) return;
+
+        var response = await ApiService.GetAsync<List<EnrollmentDto>>($"api/enrollments/course/{_selectedCourseId}");
+        _roster = response.Data ?? new List<EnrollmentDto>();
+
+        // Default everyone to Present — instructor unchecks the exceptions,
+        // which is faster than checking everyone one by one every session.
+        foreach (var s in _roster)
+        {
+            _attendance[s.StudentId] = AttendanceStatus.Present;
+        }
+    }
+
+    private void SetPresent(string studentId, bool isPresent)
+    {
+        _attendance[studentId] = isPresent ? AttendanceStatus.Present : AttendanceStatus.Absent;
+    }
+
+    private async Task SubmitAttendance()
+    {
+        _submitting = true;
+        _submitMessage = null;
+
+        var records = _roster.Select(s => new
+        {
+            studentId = s.StudentId,
+            status = (int)_attendance[s.StudentId]
+        }).ToList();
+
+        var response = await ApiService.PostAsync<object>(
+            $"api/courses/{_selectedCourseId}/attendance/lessons/{_selectedLessonId}",
+            new { records });
+
+        _submitting = false;
+        _submitMessage = response.IsSuccess ? "Посещаемость сохранена ✓" : (response.ErrorMessage ?? "Ошибка сохранения");
+    }
+}

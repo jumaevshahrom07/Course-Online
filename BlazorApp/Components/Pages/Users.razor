@@ -1,0 +1,121 @@
+@page "/users"
+@rendermode InteractiveServer
+@using BlazorApp.Models
+@using BlazorApp.Services
+@inject IApiService ApiService
+@inject BlazorAuthState AuthState
+@inject NavigationManager Nav
+
+<h1>Users</h1>
+<p style="color:var(--muted);margin-bottom:1.5rem;">Управление аккаунтами платформы</p>
+
+<div class="bz-card mb-3">
+    <div class="bz-card-header">New user</div>
+    <EditForm Model="_form" OnValidSubmit="CreateUser" FormName="create-user">
+        <div class="row g-2">
+            <div class="col-md-3"><input class="bz-input" placeholder="Full name" @bind="_form.FullName" /></div>
+            <div class="col-md-3"><input class="bz-input" placeholder="Email" @bind="_form.Email" /></div>
+            <div class="col-md-2"><input class="bz-input" placeholder="Phone" @bind="_form.PhoneNumber" /></div>
+            <div class="col-md-2">
+                <select class="bz-select" @bind="_form.Role">
+                    <option value="Student">Student</option>
+                    <option value="Instructor">Instructor</option>
+                    @if (AuthState.Role == "SuperAdmin")
+                    {
+                        <option value="Admin">Admin</option>
+                        <option value="Moderator">Moderator</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2"><input class="bz-input" type="password" placeholder="Password" @bind="_form.Password" /></div>
+        </div>
+        <button type="submit" class="bz-btn bz-btn-primary mt-2">Create</button>
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <span style="color:#ef4444;font-size:.82rem;margin-left:.8rem;">@_error</span>
+        }
+    </EditForm>
+</div>
+
+@if (_loading)
+{
+    <p style="color:var(--muted);">Загрузка...</p>
+}
+else
+{
+    <div class="bz-card">
+        @foreach (var u in _users)
+        {
+            <div class="bz-roster-row">
+                <span style="flex:1;">
+                    <strong>@u.FullName</strong>
+                    <span style="color:var(--muted);font-size:.8rem;"> · @u.Email @(string.IsNullOrWhiteSpace(u.PhoneNumber) ? "" : $"· {u.PhoneNumber}")</span>
+                </span>
+                @foreach (var role in u.Roles)
+                {
+                    <span class="bz-pill bz-pill-cyan">@role</span>
+                }
+                @if (AuthState.Role == "SuperAdmin" && !u.Roles.Contains("SuperAdmin"))
+                {
+                    <button class="bz-btn bz-btn-ghost bz-btn-sm" @onclick="() => Delete(u.Id)"><i class="bi bi-trash"></i></button>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<ManagedUserDto> _users = new();
+    private bool _loading = true;
+    private CreateUserRequest _form = new();
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState.Role is not ("SuperAdmin" or "Admin"))
+        {
+            Nav.NavigateTo("/");
+            return;
+        }
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        _loading = true;
+        var response = await ApiService.GetAsync<List<ManagedUserDto>>("api/users");
+        _users = response.Data ?? new List<ManagedUserDto>();
+        _loading = false;
+    }
+
+    private async Task CreateUser()
+    {
+        _error = null;
+        _form.ConfirmPassword = _form.Password;
+
+        var response = await ApiService.PostAsync<object>("api/users", new
+        {
+            fullName = _form.FullName,
+            email = _form.Email,
+            phoneNumber = _form.PhoneNumber,
+            password = _form.Password,
+            confirmPassword = _form.Password,
+            role = _form.Role
+        });
+
+        if (!response.IsSuccess)
+        {
+            _error = response.ErrorMessage ?? "Не удалось создать пользователя.";
+            return;
+        }
+
+        _form = new CreateUserRequest();
+        await Load();
+    }
+
+    private async Task Delete(string id)
+    {
+        await ApiService.DeleteAsync<object>($"api/users/{id}");
+        await Load();
+    }
+}

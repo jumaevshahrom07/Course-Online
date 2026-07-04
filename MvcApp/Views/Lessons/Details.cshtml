@@ -1,0 +1,231 @@
+@model MvcApp.Models.Lesson.LessonDto
+@{
+    var isStudent = User.IsInRole("Student");
+}
+@if (isStudent)
+{
+    <form id="antiforgery-form" style="display:none">@Html.AntiForgeryToken()</form>
+}
+
+<div class="page-header">
+    <h1>
+        @ViewData["Title"]
+        @if (Model.IsCompleted)
+        {
+            <span class="badge bg-success ms-2"><i class="bi bi-check-circle-fill"></i> Просмотрено</span>
+        }
+    </h1>
+    <p>@ViewData["PageDescription"]</p>
+</div>
+
+<div class="card" style="max-width:700px;">
+    <div class="card-body">
+        @if (!string.IsNullOrWhiteSpace(Model.VideoFileUrl))
+        {
+            <div class="ratio ratio-16x9 mb-3">
+                <video id="native-video-player" controls preload="metadata"
+                       data-lesson-id="@Model.Id" data-course-id="@Model.CourseId"
+                       data-is-student="@isStudent.ToString().ToLower()"
+                       data-already-completed="@Model.IsCompleted.ToString().ToLower()">
+                    <source src="@Model.VideoFileUrl" />
+                    Ваш браузер не поддерживает воспроизведение видео.
+                </video>
+            </div>
+            @if (isStudent && !Model.IsCompleted)
+            {
+                <p class="text-muted small"><i class="bi bi-info-circle"></i> Галочка "Просмотрено" появится, когда вы досмотрите видео до конца.</p>
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(Model.VideoUrl))
+        {
+            <div id="lesson-video-wrapper" class="ratio ratio-16x9 mb-3"
+                 data-lesson-id="@Model.Id" data-course-id="@Model.CourseId"
+                 data-is-student="@isStudent.ToString().ToLower()"
+                 data-already-completed="@Model.IsCompleted.ToString().ToLower()">
+                <div id="youtube-player"></div>
+            </div>
+            @if (isStudent && !Model.IsCompleted)
+            {
+                <p class="text-muted small"><i class="bi bi-info-circle"></i> Галочка "Просмотрено" появится, когда вы досмотрите видео до конца.</p>
+            }
+        }
+
+        @if (!isStudent)
+        {
+            <div class="mb-3 p-3" style="border:1px dashed var(--border);border-radius:10px;">
+                <div class="fw-semibold mb-2" style="font-size:.85rem;"><i class="bi bi-film"></i> Видео-файл урока</div>
+                <form asp-action="UploadVideo" asp-route-id="@Model.Id" asp-route-courseId="@Model.CourseId"
+                      method="post" enctype="multipart/form-data" class="d-flex gap-2 flex-wrap">
+                    @Html.AntiForgeryToken()
+                    <input type="file" name="videoFile" accept=".mp4,.webm,.mov,.m4v" class="form-control form-control-sm" style="max-width:280px;" />
+                    <button type="submit" class="btn btn-sm btn-neon"><i class="bi bi-upload"></i> Загрузить (до 500 МБ)</button>
+                </form>
+                @if (!string.IsNullOrWhiteSpace(Model.VideoFileUrl))
+                {
+                    <form asp-action="DeleteVideo" asp-route-id="@Model.Id" asp-route-courseId="@Model.CourseId" method="post" class="mt-2">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Удалить видео-файл</button>
+                    </form>
+                }
+                <div class="form-text mt-1" style="font-size:.72rem;">
+                    mp4, webm, mov, m4v — до 500 МБ. Или используйте поле "Video URL" ниже для YouTube-ссылки вместо файла.
+                </div>
+            </div>
+        }
+
+        <dl class="row mb-0">
+            <dt class="col-sm-4 text-muted">Course</dt>
+            <dd class="col-sm-8">@Model.CourseTitle</dd>
+
+            <dt class="col-sm-4 text-muted">Title</dt>
+            <dd class="col-sm-8 fw-semibold">@Model.Title</dd>
+
+            <dt class="col-sm-4 text-muted">Order</dt>
+            <dd class="col-sm-8">#@Model.Order</dd>
+
+            <dt class="col-sm-4 text-muted">Duration</dt>
+            <dd class="col-sm-8">@Model.DurationMinutes minutes</dd>
+
+            <dt class="col-sm-4 text-muted">Content</dt>
+            <dd class="col-sm-8" style="white-space:pre-wrap;">@Model.Content</dd>
+
+            <dt class="col-sm-4 text-muted">Created</dt>
+            <dd class="col-sm-8">@Model.CreatedAt.ToString("dd MMM yyyy")</dd>
+        </dl>
+        <hr />
+        <a class="btn btn-outline-primary" asp-action="Edit" asp-route-id="@Model.Id" asp-route-courseId="@Model.CourseId"><i class="bi bi-pencil"></i> Edit</a>
+        <a class="btn btn-outline-secondary" asp-action="Index" asp-route-courseId="@Model.CourseId"><i class="bi bi-arrow-left"></i> Back to Lessons</a>
+        <a class="btn btn-outline-dark" asp-controller="Courses" asp-action="Details" asp-route-id="@Model.CourseId"><i class="bi bi-collection-play"></i> Back to Course</a>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.VideoFileUrl))
+{
+    @section Scripts {
+        <script>
+            (function () {
+                var video = document.getElementById('native-video-player');
+                if (!video) return;
+                var lessonId = video.dataset.lessonId;
+                var courseId = video.dataset.courseId;
+                var isStudent = video.dataset.isStudent === 'true';
+                var alreadyCompleted = video.dataset.alreadyCompleted === 'true';
+                var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                var completed = alreadyCompleted;
+                var lastReportedAt = 0;
+
+                function sendProgress(watchedSeconds, isCompleted) {
+                    if (!isStudent || (completed && !isCompleted)) return;
+                    fetch('/Lessons/ReportProgress?id=' + lessonId + '&courseId=' + courseId, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token || '' },
+                        body: JSON.stringify({ watchedSeconds: Math.floor(watchedSeconds), isCompleted: isCompleted })
+                    }).then(function (r) { return r.json(); }).then(function (data) {
+                        if (data && data.isCompleted && !completed) {
+                            completed = true;
+                            var header = document.querySelector('.page-header h1');
+                            if (header && !header.querySelector('.badge')) {
+                                var badge = document.createElement('span');
+                                badge.className = 'badge bg-success ms-2';
+                                badge.innerHTML = '<i class="bi bi-check-circle-fill"></i> Просмотрено';
+                                header.appendChild(badge);
+                            }
+                        }
+                    }).catch(function () { /* non-fatal, retried on next tick */ });
+                }
+
+                // Native <video> fires 'timeupdate' many times per second — throttle
+                // to once every 5s, same cadence as the YouTube player's setInterval.
+                video.addEventListener('timeupdate', function () {
+                    if (video.currentTime - lastReportedAt < 5) return;
+                    lastReportedAt = video.currentTime;
+                    var isDone = video.duration > 0 && video.currentTime / video.duration >= 0.9;
+                    sendProgress(video.currentTime, isDone);
+                });
+                video.addEventListener('ended', function () {
+                    sendProgress(video.duration, true);
+                });
+            })();
+        </script>
+    }
+}
+else if (!string.IsNullOrWhiteSpace(Model.VideoUrl))
+{
+    @section Scripts {
+        <script src="https://www.youtube.com/iframe_api"></script>
+        <script>
+            (function () {
+                var wrapper = document.getElementById('lesson-video-wrapper');
+                var videoUrl = @Html.Raw(Json.Serialize(Model.VideoUrl));
+                var lessonId = wrapper.dataset.lessonId;
+                var courseId = wrapper.dataset.courseId;
+                var isStudent = wrapper.dataset.isStudent === 'true';
+                var alreadyCompleted = wrapper.dataset.alreadyCompleted === 'true';
+                var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+
+                function extractVideoId(url) {
+                    var match = url.match(/(?:youtu\\.be\\/|youtube\\.com\\/(?:watch\\?v=|embed\\/|shorts\\/))([\\w-]{11})/);
+                    return match ? match[1] : null;
+                }
+
+                var videoId = extractVideoId(videoUrl);
+                if (!videoId) return;
+
+                var player, reportTimer;
+                var completed = alreadyCompleted;
+
+                function sendProgress(watchedSeconds, isCompleted) {
+                    if (!isStudent || completed && !isCompleted) return;
+                    fetch('/Lessons/ReportProgress?id=' + lessonId + '&courseId=' + courseId, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': token || ''
+                        },
+                        body: JSON.stringify({ watchedSeconds: Math.floor(watchedSeconds), isCompleted: isCompleted })
+                    }).then(function (r) { return r.json(); }).then(function (data) {
+                        if (data && data.isCompleted && !completed) {
+                            completed = true;
+                            showCompletedBadge();
+                        }
+                    }).catch(function () { /* non-fatal, retried on next tick */ });
+                }
+
+                function showCompletedBadge() {
+                    var header = document.querySelector('.page-header h1');
+                    if (header && !header.querySelector('.badge')) {
+                        var badge = document.createElement('span');
+                        badge.className = 'badge bg-success ms-2';
+                        badge.innerHTML = '<i class="bi bi-check-circle-fill"></i> Просмотрено';
+                        header.appendChild(badge);
+                    }
+                }
+
+                window.onYouTubeIframeAPIReady = function () {
+                    player = new YT.Player('youtube-player', {
+                        videoId: videoId,
+                        events: {
+                            onStateChange: function (e) {
+                                if (e.data === YT.PlayerState.PLAYING) {
+                                    reportTimer = setInterval(function () {
+                                        var current = player.getCurrentTime();
+                                        var duration = player.getDuration();
+                                        // Count as complete once 90%+ watched — avoids penalizing
+                                        // people for not sitting through a trailing outro.
+                                        var isDone = duration > 0 && current / duration >= 0.9;
+                                        sendProgress(current, isDone);
+                                    }, 5000);
+                                } else {
+                                    clearInterval(reportTimer);
+                                    if (e.data === YT.PlayerState.ENDED) {
+                                        sendProgress(player.getDuration(), true);
+                                    }
+                                }
+                            }
+                        }
+                    });
+                };
+            })();
+        </script>
+    }
+}

@@ -1,0 +1,108 @@
+@model List<MvcApp.Models.Assignment.SubmissionDto>
+@using MvcApp.Models.Assignment
+@{
+    var courseId = (Guid)ViewBag.CourseId;
+    var assignmentId = (Guid)ViewBag.AssignmentId;
+    var assignment = ViewBag.Assignment as AssignmentDto;
+}
+
+<div class="page-header d-flex flex-wrap justify-content-between align-items-end gap-2">
+    <div>
+        <h1>@ViewData["Title"]@(assignment is not null ? $" — {assignment.Title}" : "")</h1>
+        <p>@ViewData["PageDescription"]</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Index" asp-route-courseId="@courseId">
+        <i class="bi bi-arrow-left"></i> Все задания
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (!Model.Any())
+        {
+            <div class="empty-state"><i class="bi bi-people"></i>На этот курс никто не записан</div>
+        }
+        else
+        {
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Студент</th>
+                        <th>Статус</th>
+                        <th>Сдано</th>
+                        <th>Оценка</th>
+                        <th style="min-width:260px;">Выставить оценку</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model)
+                    {
+                        <tr class="@(s.HelpRequested ? "table-row-help" : "")">
+                            <td class="fw-semibold">
+                                @s.StudentName
+                                @if (s.HelpRequested)
+                                {
+                                    <span class="badge status-pill status-pill-draft ms-1" title="@s.HelpRequestNote">
+                                        <i class="bi bi-life-preserver"></i> Просит помощь
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                @switch (s.Status)
+                                {
+                                    case SubmissionStatus.Graded:
+                                        <span class="badge status-pill status-pill-published">Graded</span>
+                                        break;
+                                    case SubmissionStatus.Submitted:
+                                        <span class="badge status-pill" style="background:rgba(34,211,238,.14);color:#22d3ee;">Submitted</span>
+                                        break;
+                                    case SubmissionStatus.Stuck:
+                                        <span class="badge status-pill" style="background:rgba(239,68,68,.14);color:#ef4444;">Stuck</span>
+                                        break;
+                                    case SubmissionStatus.InProgress:
+                                        <span class="badge status-pill status-pill-draft">In progress</span>
+                                        break;
+                                    default:
+                                        <span class="badge status-pill" style="background:rgba(148,163,184,.14);color:#94a3b8;">Not started</span>
+                                        break;
+                                }
+                            </td>
+                            <td class="text-muted small" style="max-width:220px;">
+                                @if (!string.IsNullOrWhiteSpace(s.Content))
+                                {
+                                    <span title="@s.Content">@(s.Content.Length > 60 ? s.Content[..60] + "…" : s.Content)</span>
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(s.AttachmentUrl))
+                                {
+                                    <a href="@s.AttachmentUrl" target="_blank" class="ms-1"><i class="bi bi-paperclip"></i></a>
+                                }
+                            </td>
+                            <td class="mono">
+                                @(s.Score is not null ? s.Score.ToString() : "—")
+                            </td>
+                            <td>
+                                <form asp-action="Grade" method="post" class="d-flex gap-2 align-items-center">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="CourseId" value="@courseId" />
+                                    <input type="hidden" name="AssignmentId" value="@assignmentId" />
+                                    <input type="hidden" name="StudentId" value="@s.StudentId" />
+                                    <input type="number" name="Score" min="0" max="1000" value="@s.Score" class="form-control form-control-sm" style="width:80px;" placeholder="0-100" required />
+                                    <input type="text" name="Feedback" value="@s.InstructorFeedback" class="form-control form-control-sm" placeholder="Комментарий" />
+                                    <button type="submit" class="btn btn-sm btn-primary flex-shrink-0"><i class="bi bi-check-lg"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+<style>
+    .table-row-help > * { background: rgba(239,68,68,.05); }
+</style>

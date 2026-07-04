@@ -1,0 +1,867 @@
+@page
+@model RazorApp.Pages.Courses.Index
+@using Domain.Enums
+@{
+    ViewData["Title"] = "Courses";
+    ViewData["ActivePage"] = "Courses";
+    Layout = "_AdminLayout";
+}
+
+<style>
+    .stat-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 28px;
+    }
+
+    .mini-stat {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        position: relative;
+        overflow: hidden;
+        transition: transform .25s, box-shadow .25s, border-color .25s;
+        cursor: default;
+    }
+
+    .mini-stat::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        transition: opacity .3s;
+    }
+
+    .mini-stat::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 10%;
+        right: 10%;
+        height: 2px;
+        border-radius: 2px;
+        opacity: 0;
+        transition: opacity .3s;
+    }
+
+    .mini-stat:hover {
+        transform: translateY(-3px);
+    }
+
+    .mini-stat:hover::before,
+    .mini-stat:hover::after {
+        opacity: 1;
+    }
+
+    .s-all::before {
+        background: linear-gradient(135deg, rgba(99, 102, 241, .08), transparent);
+    }
+
+    .s-pub::before {
+        background: linear-gradient(135deg, rgba(16, 185, 129, .08), transparent);
+    }
+
+    .s-dft::before {
+        background: linear-gradient(135deg, rgba(245, 158, 11, .08), transparent);
+    }
+
+    .s-rat::before {
+        background: linear-gradient(135deg, rgba(6, 182, 212, .08), transparent);
+    }
+
+    .s-all:hover {
+        border-color: rgba(99, 102, 241, .5);
+        box-shadow: 0 8px 32px rgba(99, 102, 241, .15);
+    }
+
+    .s-pub:hover {
+        border-color: rgba(16, 185, 129, .5);
+        box-shadow: 0 8px 32px rgba(16, 185, 129, .15);
+    }
+
+    .s-dft:hover {
+        border-color: rgba(245, 158, 11, .5);
+        box-shadow: 0 8px 32px rgba(245, 158, 11, .15);
+    }
+
+    .s-rat:hover {
+        border-color: rgba(6, 182, 212, .5);
+        box-shadow: 0 8px 32px rgba(6, 182, 212, .15);
+    }
+
+    .s-all::after {
+        background: linear-gradient(90deg, transparent, #6366f1, transparent);
+    }
+
+    .s-pub::after {
+        background: linear-gradient(90deg, transparent, #10b981, transparent);
+    }
+
+    .s-dft::after {
+        background: linear-gradient(90deg, transparent, #f59e0b, transparent);
+    }
+
+    .s-rat::after {
+        background: linear-gradient(90deg, transparent, #06b6d4, transparent);
+    }
+
+    .mini-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        font-size: 22px;
+        flex-shrink: 0;
+        transition: transform .3s;
+    }
+
+    .mini-stat:hover .mini-icon {
+        transform: scale(1.15) rotate(-5deg);
+    }
+
+    .mi-all {
+        background: rgba(99, 102, 241, .15);
+        box-shadow: 0 0 0 1px rgba(99, 102, 241, .2);
+    }
+
+    .mi-pub {
+        background: rgba(16, 185, 129, .15);
+        box-shadow: 0 0 0 1px rgba(16, 185, 129, .2);
+    }
+
+    .mi-draft {
+        background: rgba(245, 158, 11, .15);
+        box-shadow: 0 0 0 1px rgba(245, 158, 11, .2);
+    }
+
+    .mi-rev {
+        background: rgba(6, 182, 212, .15);
+        box-shadow: 0 0 0 1px rgba(6, 182, 212, .2);
+    }
+
+    .mini-info {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .mini-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--text-2);
+        font-weight: 700;
+    }
+
+    .mini-val {
+        font-size: 28px;
+        font-weight: 900;
+        color: var(--text-1);
+        letter-spacing: -1px;
+        line-height: 1;
+        transition: transform .2s;
+    }
+
+    .mini-stat:hover .mini-val {
+        transform: scale(1.05);
+    }
+
+    .table-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, .2);
+    }
+
+    .table-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 28px;
+        border-bottom: 1px solid var(--border);
+        gap: 16px;
+        background: linear-gradient(135deg, rgba(255, 255, 255, .02), transparent);
+    }
+
+    .toolbar-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .toolbar-title {
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--text-1);
+    }
+
+    .toolbar-count {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 10px;
+        background: var(--indigo-dim);
+        color: var(--indigo-light);
+        border-radius: 20px;
+        border: 1px solid rgba(99, 102, 241, .2);
+    }
+
+    .search-wrap {
+        position: relative;
+        width: 300px;
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 13px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-3);
+        font-size: 13px;
+        pointer-events: none;
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 10px 14px 10px 38px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        color: var(--text-1);
+        font-size: 13px;
+        font-family: inherit;
+        outline: none;
+        transition: border-color .2s, box-shadow .2s;
+    }
+
+    .search-input:focus {
+        border-color: var(--indigo);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, .15);
+    }
+
+    .search-input::placeholder {
+        color: var(--text-3);
+    }
+
+    .courses-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .courses-table thead tr {
+        background: var(--surface-2);
+        border-bottom: 1px solid var(--border);
+    }
+
+    .courses-table th {
+        padding: 12px 22px;
+        text-align: left;
+        font-size: 10.5px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--text-3);
+        white-space: nowrap;
+    }
+
+    .courses-table tbody tr {
+        border-bottom: 1px solid var(--border);
+        transition: background .15s;
+    }
+
+    .courses-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .courses-table tbody tr:hover {
+        background: linear-gradient(90deg, rgba(99, 102, 241, .04), rgba(139, 92, 246, .03), transparent);
+    }
+
+    .courses-table td {
+        padding: 15px 22px;
+        vertical-align: middle;
+    }
+
+    .courses-table tbody tr td:first-child {
+        border-left: 3px solid transparent;
+        transition: border-color .2s;
+    }
+
+    .courses-table tbody tr:hover td:first-child {
+        border-left-color: #10b981;
+    }
+
+    .course-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        display: grid;
+        place-items: center;
+        font-size: 18px;
+        flex-shrink: 0;
+        transition: transform .25s, border-radius .25s;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
+    }
+
+    .courses-table tbody tr:hover .course-icon {
+        transform: scale(1.1) rotate(-3deg);
+        border-radius: 50%;
+    }
+
+    .course-cell {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .course-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text-1);
+    }
+
+    .course-cat {
+        font-size: 12px;
+        color: var(--text-2);
+        margin-top: 2px;
+    }
+
+    .instructor-name {
+        font-size: 13px;
+        color: var(--text-2);
+    }
+
+    .price-tag {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--emerald);
+    }
+
+    .badge-pub {
+        background: rgba(16, 185, 129, .12);
+        color: #34d399;
+        border: 1px solid rgba(16, 185, 129, .2);
+    }
+
+    .badge-draft {
+        background: rgba(245, 158, 11, .12);
+        color: #fbbf24;
+        border: 1px solid rgba(245, 158, 11, .2);
+    }
+
+    .row-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .row-actions .btn {
+        transition: transform .2s, box-shadow .2s;
+    }
+
+    .row-actions .btn:hover {
+        transform: translateY(-2px);
+    }
+
+    .empty-state {
+        padding: 70px 20px;
+        text-align: center;
+    }
+
+    .empty-icon {
+        font-size: 48px;
+        margin-bottom: 14px;
+    }
+
+    .empty-title {
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--text-1);
+        margin-bottom: 7px;
+    }
+
+    .empty-desc {
+        font-size: 13px;
+        color: var(--text-2);
+    }
+
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, .6);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        padding: 20px;
+        backdrop-filter: blur(6px);
+    }
+
+    .modal-overlay.show {
+        display: flex;
+    }
+
+    .modal-box {
+        background: var(--surface);
+        border: 1px solid rgba(255, 255, 255, .1);
+        border-radius: 20px;
+        width: 100%;
+        max-width: 500px;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(99, 102, 241, .1);
+        overflow: hidden;
+        animation: modalIn .22s cubic-bezier(.34, 1.56, .64, 1);
+    }
+
+    @@keyframes modalIn {
+        from {
+            opacity: 0;
+            transform: translateY(-20px) scale(.95)
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1)
+        }
+    }
+
+    .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 26px;
+        border-bottom: 1px solid var(--border);
+        background: linear-gradient(135deg, rgba(99, 102, 241, .05), transparent);
+    }
+
+    .modal-title {
+        font-size: 17px;
+        font-weight: 800;
+        color: var(--text-1);
+    }
+
+    .modal-close {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--text-2);
+        cursor: pointer;
+        font-size: 14px;
+        display: grid;
+        place-items: center;
+        transition: all .2s;
+    }
+
+    .modal-close:hover {
+        transform: rotate(90deg);
+        color: var(--text-1);
+    }
+
+    .modal-body {
+        padding: 24px 26px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        max-height: 65vh;
+        overflow-y: auto;
+    }
+
+    .modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 18px 26px;
+        border-top: 1px solid var(--border);
+    }
+
+    .modal-alert {
+        display: none;
+        padding: 11px 15px;
+        border-radius: 10px;
+        background: rgba(244, 63, 94, .1);
+        border: 1px solid rgba(244, 63, 94, .25);
+        color: var(--rose);
+        font-size: 13px;
+    }
+
+    .modal-alert.show {
+        display: block;
+    }
+
+    .modal-icon-danger {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: rgba(244, 63, 94, .12);
+        color: var(--rose);
+        display: grid;
+        place-items: center;
+        font-size: 24px;
+        margin: 0 auto 16px;
+        box-shadow: 0 0 0 8px rgba(244, 63, 94, .06);
+        animation: dangerPulse 2s ease-in-out infinite;
+    }
+
+    @@keyframes dangerPulse {
+
+        0%,
+        100% {
+            box-shadow: 0 0 0 8px rgba(244, 63, 94, .06)
+        }
+
+        50% {
+            box-shadow: 0 0 0 14px rgba(244, 63, 94, .02)
+        }
+    }
+
+    .modal-confirm-text {
+        text-align: center;
+        color: var(--text-2);
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .modal-confirm-text b {
+        color: var(--text-1);
+    }
+
+    .form-row-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+</style>
+
+<div class="page-header">
+    <div>
+        <div class="page-eyebrow">Management</div>
+        <h1 class="page-title">Courses</h1>
+        <p class="page-desc">Manage all courses on the platform</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="openCreateModal()"><span>＋</span> Add Course</button>
+</div>
+
+<div class="stat-row">
+    <div class="mini-stat s-all">
+        <div class="mini-icon mi-all">⊟</div>
+        <div class="mini-info"><span class="mini-label">Total</span><span class="mini-val">@Model.Courses.Count</span>
+        </div>
+    </div>
+    <div class="mini-stat s-pub">
+        <div class="mini-icon mi-pub">✓</div>
+        <div class="mini-info"><span class="mini-label">Published</span><span class="mini-val">@Model.Courses.Count(c =>
+                                                                            c.Status == CourseStatus.Published)</span></div>
+        </div>
+        <div class="mini-stat s-dft">
+            <div class="mini-icon mi-draft">✎</div>
+            <div class="mini-info"><span class="mini-label">Drafts</span><span class="mini-val">@Model.Courses.Count(c =>
+                                                                                                !(c.Status == CourseStatus.Published))</span></div>
+            </div>
+            <div class="mini-stat s-rat">
+                <div class="mini-icon mi-rev">★</div>
+                <div class="mini-info"><span class="mini-label">Avg Rating</span><span class="mini-val">@(Model.Courses.Any() ?
+                                                                                                                    Model.Courses.Average(c => c.AverageRating).ToString("0.0") : "0.0")</span></div>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-toolbar">
+                    <div><span class="toolbar-title">All Courses</span><span class="toolbar-count"
+                                                                                 id="count-badge">@Model.Courses.Count total</span></div>
+                        <div class="search-wrap"><span class="search-icon">⌕</span><input id="search" class="search-input"
+                                                                                               placeholder="Search title, category, instructor…" autocomplete="off" /></div>
+                        </div>
+
+                        <table class="courses-table">
+                            <thead>
+                                <tr>
+                                    <th>Title</th>
+                                    <th>Category</th>
+                                    <th>Instructor</th>
+                                    <th>Price</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="course-tbody">
+                                @foreach (var c in Model.Courses)
+                                {
+                                    <tr class="course-row" data-id="@c.Id" data-title="@c.Title" data-description="@c.Description"
+                                        data-price="@c.Price" data-level="@((int)c.Level)" data-categoryid="@c.CategoryId"
+                                        data-instructorid="@c.InstructorId">
+                                        <td>
+                                            <div class="course-cell">
+                                                <div class="course-icon">▤</div>
+                                                <div>
+                                                    <div class="course-title">@c.Title</div>
+                                                    <div class="course-cat">@c.CategoryName</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td><span class="course-cat">@c.CategoryName</span></td>
+                                        <td><span class="course-cat">@c.InstructorName</span></td>
+                                        <td><span class="price-tag">$@c.Price.ToString("0.00")</span></td>
+                                        <td><span class="badge @(c.Status == CourseStatus.Published ? "badge-pub" : "badge-draft")">@(c.Status == CourseStatus.Published ? "Published" :
+                                                                                                                                                                                                                                     "Draft")</span></td>
+                                            <td>
+                                                <div class="row-actions">
+                                                    <button type="button" class="btn btn-ghost btn-sm" onclick="openEditModal(this.closest('tr'))">✎
+                                                        Edit</button>
+
+                                                        <a class="btn btn-ghost btn-sm" href="/Lessons?courseId=@c.Id">▤ Lessons</a> ← ВОТ СЮДА
+
+                                                        <button type="button" class="btn btn-danger btn-sm"
+                                                                onclick="openDeleteModal('@c.Id','@Html.Raw(c.Title.Replace("'", "\\'"))')">⌫
+                                                            Delete</button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+
+                                    @if (!Model.Courses.Any())
+                                    {
+                                        <div class="empty-state">
+                                            <div class="empty-icon">⊟</div>
+                                            <div class="empty-title">No courses yet</div>
+                                            <div class="empty-desc">Add your first course to get started</div>
+                                        </div>
+                                    }
+                                </div>
+
+                                <!-- CREATE / EDIT MODAL -->
+                                <div class="modal-overlay" id="courseModalOverlay">
+                                    <div class="modal-box">
+                                        <div class="modal-header">
+                                            <span class="modal-title" id="courseModalTitle">Add Course</span>
+                                            <button type="button" class="modal-close" onclick="closeCourseModal()">✕</button>
+                                        </div>
+                                        <form id="courseForm" novalidate>
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" id="f-id" />
+                                            <div class="modal-body">
+                                                <div class="modal-alert" id="generalError"></div>
+
+                                                <div class="form-group">
+                                                    <label class="form-label">Title</label>
+                                                    <input class="form-control" name="input.Title" id="f-title" placeholder="Course title" />
+                                                    <span class="form-error" data-error-for="input.Title"></span>
+                                                </div>
+
+                                                <div class="form-group">
+                                                    <label class="form-label">Description</label>
+                                                    <input class="form-control" name="input.Description" id="f-description"
+                                                           placeholder="Short description" />
+                                                    <span class="form-error" data-error-for="input.Description"></span>
+                                                </div>
+
+                                                <div class="form-row-2">
+                                                    <div class="form-group">
+                                                        <label class="form-label">Price</label>
+                                                        <input class="form-control" name="input.Price" id="f-price" type="number" step="0.01" min="0"
+                                                               placeholder="0.00" />
+                                                        <span class="form-error" data-error-for="input.Price"></span>
+                                                    </div>
+                                                    <div class="form-group">
+                                                        <label class="form-label">Level</label>
+                                                        <select class="form-control" name="input.Level" id="f-level">
+                                                            @foreach (var level in Enum.GetValues(typeof(CourseLevel)))
+                                                            {
+                                                                <option value="@((int)level)">@level</option>
+                                                            }
+                                                        </select>
+                                                        <span class="form-error" data-error-for="input.Level"></span>
+                                                    </div>
+                                                </div>
+
+                                                <div class="form-group">
+                                                    <label class="form-label">Category</label>
+                                                    <select class="form-control" name="input.CategoryId" id="f-categoryid">
+                                                        <option value="">— Select category —</option>
+                                                        @foreach (var cat in Model.Categories)
+                                                        {
+                                                            <option value="@cat.Id">@cat.Name</option>
+                                                        }
+                                                    </select>
+                                                    <span class="form-error" data-error-for="input.CategoryId"></span>
+                                                </div>
+
+                                                <div class="form-group" id="instructorGroup">
+                                                    <label class="form-label">Instructor</label>
+                                                    <select class="form-control" name="instructorId" id="f-instructorid">
+                                                        <option value="">— Select instructor —</option>
+                                                        @foreach (var inst in Model.Instructors)
+                                                        {
+                                                            <option value="@inst.Id">@inst.FullName</option>
+                                                        }
+                                                    </select>
+                                                    <span class="form-error" data-error-for="instructorId"></span>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-ghost" onclick="closeCourseModal()">Cancel</button>
+                                                <button type="submit" class="btn btn-primary" id="courseSubmitBtn">Save</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+
+                                <!-- DELETE CONFIRM MODAL -->
+                                <div class="modal-overlay" id="deleteModalOverlay">
+                                    <div class="modal-box" style="max-width:380px;">
+                                        <div class="modal-header"><span class="modal-title">Delete course</span><button type="button"
+                                                                                                                            class="modal-close" onclick="closeDeleteModal()">✕</button></div>
+                                            <div class="modal-body">
+                                                <div class="modal-icon-danger">⌫</div>
+                                                <p class="modal-confirm-text">Are you sure you want to delete <b id="deleteCourseTitle"></b>? This cannot be
+                                                    undone.</p>
+                                                    <div class="modal-alert" id="deleteError"></div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-ghost" onclick="closeDeleteModal()">Cancel</button>
+                                                    <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        @section Scripts {
+                                            <script>
+                                                const searchEl = document.getElementById('search');
+                                                const rows = document.querySelectorAll('.course-row');
+                                                const badge = document.getElementById('count-badge');
+                                                const total = rows.length;
+
+                                                searchEl.addEventListener('input', () => {
+                                                    const q = searchEl.value.toLowerCase().trim();
+                                                    let visible = 0;
+                                                    rows.forEach(row => {
+                                                        const match = !q || row.textContent.toLowerCase().includes(q);
+                                                        row.style.display = match ? '' : 'none';
+                                                        if (match) visible++;
+                                                    });
+                                                    badge.textContent = q ? `${visible} of ${total}` : `${total} total`;
+                                                });
+
+                                                const courseOverlay = document.getElementById('courseModalOverlay');
+                                                const courseForm = document.getElementById('courseForm');
+                                                const courseTitle = document.getElementById('courseModalTitle');
+                                                const generalError = document.getElementById('generalError');
+                                                let currentMode = 'create';
+
+                                                function clearErrors() {
+                                                    document.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; el.classList.remove('show'); });
+                                                    document.querySelectorAll('.form-control').forEach(el => el.classList.remove('is-invalid'));
+                                                    generalError.textContent = ''; generalError.classList.remove('show');
+                                                }
+
+                                                function showErrors(errors) {
+                                                    clearErrors();
+                                                    for (const key in errors) {
+                                                        const message = errors[key];
+                                                        if (!key) { generalError.textContent = message; generalError.classList.add('show'); continue; }
+                                                        const span = document.querySelector(`[data-error-for="${key}"]`);
+                                                        if (span) {
+                                                            span.textContent = message; span.classList.add('show');
+                                                            const input = courseForm.querySelector(`[name="${key}"]`);
+                                                            if (input) input.classList.add('is-invalid');
+                                                        }
+                                                    }
+                                                }
+
+                                                function openCreateModal() {
+                                                    currentMode = 'create';
+                                                    courseTitle.textContent = 'Add Course';
+                                                    courseForm.reset(); clearErrors();
+                                                    document.getElementById('f-id').value = '';
+                                                    document.getElementById('instructorGroup').style.display = '';
+                                                    courseOverlay.classList.add('show');
+                                                }
+
+                                                function openEditModal(row) {
+                                                    currentMode = 'edit';
+                                                    courseTitle.textContent = 'Edit Course';
+                                                    courseForm.reset(); clearErrors();
+                                                    document.getElementById('f-id').value = row.dataset.id;
+                                                    document.getElementById('f-title').value = row.dataset.title;
+                                                    document.getElementById('f-description').value = row.dataset.description;
+                                                    document.getElementById('f-price').value = row.dataset.price;
+                                                    document.getElementById('f-level').value = row.dataset.level;
+                                                    document.getElementById('f-categoryid').value = row.dataset.categoryid;
+                                                    document.getElementById('f-instructorid').value = row.dataset.instructorid;
+                                                    document.getElementById('instructorGroup').style.display = 'none'; // instructor not reassignable here
+                                                    courseOverlay.classList.add('show');
+                                                }
+
+                                                function closeCourseModal() { courseOverlay.classList.remove('show'); }
+
+                                                courseForm.addEventListener('submit', async (e) => {
+                                                    e.preventDefault();
+                                                    clearErrors();
+                                                    const btn = document.getElementById('courseSubmitBtn');
+                                                    btn.disabled = true; btn.textContent = 'Saving…';
+
+                                                    const formData = new FormData(courseForm);
+                                                    const handler = currentMode === 'create' ? 'CreateCourse' : 'EditCourse';
+
+                                                    try {
+                                                        const res = await fetch(`?handler=${handler}`, { method: 'POST', body: formData });
+                                                        const data = await res.json();
+                                                        if (data.success) location.reload();
+                                                        else showErrors(data.errors || {});
+                                                    } catch {
+                                                        generalError.textContent = 'Network error. Please try again.';
+                                                        generalError.classList.add('show');
+                                                    } finally {
+                                                        btn.disabled = false; btn.textContent = 'Save';
+                                                    }
+                                                });
+
+                                                const deleteOverlay = document.getElementById('deleteModalOverlay');
+                                                const deleteCourseTitle = document.getElementById('deleteCourseTitle');
+                                                const deleteError = document.getElementById('deleteError');
+                                                const confirmBtn = document.getElementById('confirmDeleteBtn');
+                                                let pendingDeleteId = null;
+
+                                                function openDeleteModal(id, title) {
+                                                    pendingDeleteId = id;
+                                                    deleteCourseTitle.textContent = title;
+                                                    deleteError.textContent = ''; deleteError.classList.remove('show');
+                                                    deleteOverlay.classList.add('show');
+                                                }
+                                                function closeDeleteModal() { deleteOverlay.classList.remove('show'); pendingDeleteId = null; }
+
+                                                confirmBtn.addEventListener('click', async () => {
+                                                    if (!pendingDeleteId) return;
+                                                    confirmBtn.disabled = true; confirmBtn.textContent = 'Deleting…';
+                                                    const formData = new FormData();
+                                                    formData.append('id', pendingDeleteId);
+                                                    const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                                                    formData.append('__RequestVerificationToken', token);
+
+                                                    try {
+                                                        const res = await fetch('?handler=DeleteCourse', { method: 'POST', body: formData });
+                                                        const data = await res.json();
+                                                        if (data.success) location.reload();
+                                                        else { deleteError.textContent = data.error || 'Delete failed.'; deleteError.classList.add('show'); }
+                                                    } catch {
+                                                        deleteError.textContent = 'Network error. Please try again.';
+                                                        deleteError.classList.add('show');
+                                                    } finally {
+                                                        confirmBtn.disabled = false; confirmBtn.textContent = 'Delete';
+                                                    }
+                                                });
+
+                                                [courseOverlay, deleteOverlay].forEach(ov => {
+                                                    ov.addEventListener('click', (e) => { if (e.target === ov) ov.classList.remove('show'); });
+                                                });
+                                            </script>
+                                        }

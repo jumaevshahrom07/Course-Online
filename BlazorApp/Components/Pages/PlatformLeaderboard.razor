@@ -1,0 +1,44 @@
+@page "/leaderboard"
+@rendermode InteractiveServer
+@using BlazorApp.Models
+@using BlazorApp.Services
+@inject IApiService ApiService
+
+<h1>Top Students — Platform</h1>
+<p style="color:var(--muted);margin-bottom:1.5rem;">Рейтинг студентов по всей платформе</p>
+
+@if (_loading)
+{
+    <p style="color:var(--muted);">Загрузка...</p>
+}
+else if (_entries.Count == 0)
+{
+    <div class="bz-card"><p style="color:var(--muted);margin:0;">Пока нет данных для рейтинга.</p></div>
+}
+else
+{
+    <div class="bz-card">
+        @foreach (var e in _entries)
+        {
+            <div class="bz-roster-row">
+                <span class="mono" style="width:36px;color:var(--muted);">
+                    @(e.Rank == 1 ? "🥇" : e.Rank == 2 ? "🥈" : e.Rank == 3 ? "🥉" : $"#{e.Rank}")
+                </span>
+                <span style="flex:1;font-weight:600;">@e.StudentName</span>
+                <span class="mono" style="font-weight:700;">@e.CompositeScore.ToString("0.0")</span>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<LeaderboardEntryDto> _entries = new();
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var response = await ApiService.GetAsync<List<LeaderboardEntryDto>>("api/leaderboard/platform");
+        _entries = response.Data ?? new List<LeaderboardEntryDto>();
+        _loading = false;
+    }
+}

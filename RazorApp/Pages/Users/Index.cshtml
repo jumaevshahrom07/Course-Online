@@ -1,0 +1,634 @@
+@page
+@model RazorApp.Pages.Users.Index
+@{
+    ViewData["Title"] = "Users";
+    ViewData["ActivePage"] = "Users";
+    Layout = "_AdminLayout";
+}
+
+<style>
+    /* ── STAT ROW ── */
+    .stat-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 28px;
+    }
+    .mini-stat {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+        cursor: default;
+    }
+    .mini-stat::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+    .mini-stat:hover { transform: translateY(-3px); }
+    .mini-stat:hover::before { opacity: 1; }
+
+    .mini-stat.s-all::before   { background: linear-gradient(135deg, rgba(99,102,241,0.08), transparent); }
+    .mini-stat.s-admin::before { background: linear-gradient(135deg, rgba(139,92,246,0.08), transparent); }
+    .mini-stat.s-inst::before  { background: linear-gradient(135deg, rgba(16,185,129,0.08), transparent); }
+    .mini-stat.s-stud::before  { background: linear-gradient(135deg, rgba(6,182,212,0.08), transparent); }
+
+    .mini-stat.s-all:hover   { border-color: rgba(99,102,241,0.5);  box-shadow: 0 8px 32px rgba(99,102,241,0.15); }
+    .mini-stat.s-admin:hover { border-color: rgba(139,92,246,0.5); box-shadow: 0 8px 32px rgba(139,92,246,0.15); }
+    .mini-stat.s-inst:hover  { border-color: rgba(16,185,129,0.5);  box-shadow: 0 8px 32px rgba(16,185,129,0.15); }
+    .mini-stat.s-stud:hover  { border-color: rgba(6,182,212,0.5);   box-shadow: 0 8px 32px rgba(6,182,212,0.15); }
+
+    .mini-icon {
+        width: 52px; height: 52px;
+        border-radius: 14px;
+        display: grid; place-items: center;
+        font-size: 22px;
+        flex-shrink: 0;
+        position: relative;
+        transition: transform 0.3s;
+    }
+    .mini-stat:hover .mini-icon { transform: scale(1.15) rotate(-5deg); }
+    .mi-all   { background: rgba(99,102,241,0.15);  box-shadow: 0 0 0 1px rgba(99,102,241,0.2); }
+    .mi-admin { background: rgba(139,92,246,0.15); box-shadow: 0 0 0 1px rgba(139,92,246,0.2); }
+    .mi-inst  { background: rgba(16,185,129,0.15);  box-shadow: 0 0 0 1px rgba(16,185,129,0.2); }
+    .mi-student{ background: rgba(6,182,212,0.15);  box-shadow: 0 0 0 1px rgba(6,182,212,0.2); }
+
+    .mini-info { display: flex; flex-direction: column; gap: 3px; }
+    .mini-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-2); font-weight: 700; }
+    .mini-val {
+        font-size: 28px; font-weight: 900; color: var(--text-1);
+        letter-spacing: -1px; line-height: 1;
+        transition: transform 0.2s;
+    }
+    .mini-stat:hover .mini-val { transform: scale(1.05); }
+
+    /* Glow line bottom */
+    .mini-stat::after {
+        content: '';
+        position: absolute;
+        bottom: 0; left: 10%; right: 10%;
+        height: 2px;
+        border-radius: 2px;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+    .mini-stat.s-all::after   { background: linear-gradient(90deg, transparent, #6366f1, transparent); }
+    .mini-stat.s-admin::after { background: linear-gradient(90deg, transparent, #8b5cf6, transparent); }
+    .mini-stat.s-inst::after  { background: linear-gradient(90deg, transparent, #10b981, transparent); }
+    .mini-stat.s-stud::after  { background: linear-gradient(90deg, transparent, #06b6d4, transparent); }
+    .mini-stat:hover::after { opacity: 1; }
+
+    /* ── TABLE CARD ── */
+    .table-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+    }
+    .table-toolbar {
+        display: flex; align-items: center;
+        justify-content: space-between;
+        padding: 20px 28px;
+        border-bottom: 1px solid var(--border);
+        gap: 16px;
+        background: linear-gradient(135deg, rgba(255,255,255,0.02), transparent);
+    }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; }
+    .toolbar-title { font-size: 15px; font-weight: 800; color: var(--text-1); letter-spacing: -0.3px; }
+    .toolbar-count {
+        font-size: 11px; font-weight: 700;
+        padding: 4px 10px;
+        background: var(--indigo-dim);
+        color: var(--indigo-light);
+        border-radius: 20px;
+        border: 1px solid rgba(99,102,241,0.2);
+    }
+    .search-wrap { position: relative; width: 300px; }
+    .search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text-3); font-size: 13px; pointer-events: none; }
+    .search-input {
+        width: 100%;
+        padding: 10px 14px 10px 38px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        color: var(--text-1);
+        font-size: 13px;
+        font-family: inherit;
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-input:focus {
+        border-color: var(--indigo);
+        box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+    }
+    .search-input::placeholder { color: var(--text-3); }
+
+    /* ── TABLE ── */
+    .users-table { width: 100%; border-collapse: collapse; }
+    .users-table thead tr {
+        background: var(--surface-2);
+        border-bottom: 1px solid var(--border);
+    }
+    .users-table th {
+        padding: 12px 22px;
+        text-align: left;
+        font-size: 10.5px; font-weight: 800;
+        text-transform: uppercase; letter-spacing: 1px;
+        color: var(--text-3);
+    }
+    .users-table tbody tr {
+        border-bottom: 1px solid var(--border);
+        transition: background 0.15s, transform 0.15s;
+        position: relative;
+    }
+    .users-table tbody tr:last-child { border-bottom: none; }
+    .users-table tbody tr:hover {
+        background: linear-gradient(90deg, rgba(99,102,241,0.04), rgba(139,92,246,0.03), transparent);
+    }
+    .users-table td { padding: 16px 22px; vertical-align: middle; }
+
+    /* Left accent on hover */
+    .users-table tbody tr td:first-child {
+        border-left: 3px solid transparent;
+        transition: border-color 0.2s;
+    }
+    .users-table tbody tr:hover td:first-child {
+        border-left-color: #6366f1;
+    }
+
+    .user-cell { display: flex; align-items: center; gap: 14px; }
+    .user-avatar {
+        width: 44px; height: 44px;
+        border-radius: 12px;
+        display: grid; place-items: center;
+        font-size: 15px; font-weight: 800;
+        color: white; flex-shrink: 0;
+        transition: transform 0.25s, border-radius 0.25s;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .users-table tbody tr:hover .user-avatar {
+        transform: scale(1.1) rotate(-3deg);
+        border-radius: 50%;
+    }
+    .user-name { font-size: 14px; font-weight: 700; color: var(--text-1); }
+    .user-id {
+        font-size: 10px; color: var(--text-3);
+        font-family: 'Courier New', monospace;
+        margin-top: 2px;
+        max-width: 200px; overflow: hidden;
+        text-overflow: ellipsis; white-space: nowrap;
+    }
+    .user-email { font-size: 13px; color: var(--text-2); }
+
+    .row-actions { display: flex; align-items: center; gap: 8px; }
+    .row-actions .btn { transition: transform 0.2s, box-shadow 0.2s; }
+    .row-actions .btn:hover { transform: translateY(-2px); }
+
+    .empty-state { padding: 70px 20px; text-align: center; }
+    .empty-icon { font-size: 48px; margin-bottom: 14px; }
+    .empty-title { font-size: 17px; font-weight: 700; color: var(--text-1); margin-bottom: 7px; }
+    .empty-desc  { font-size: 13px; color: var(--text-2); }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+        position: fixed; inset: 0;
+        background: rgba(0,0,0,0.6);
+        display: none; align-items: center; justify-content: center;
+        z-index: 1000; padding: 20px;
+        backdrop-filter: blur(6px);
+    }
+    .modal-overlay.show { display: flex; }
+
+    .modal-box {
+        background: var(--surface);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 20px;
+        width: 100%; max-width: 480px;
+        box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(99,102,241,0.1);
+        overflow: hidden;
+        animation: modalIn 0.22s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @@keyframes modalIn {
+        from { opacity: 0; transform: translateY(-20px) scale(0.95); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+        display: flex; align-items: center;
+        justify-content: space-between;
+        padding: 22px 26px;
+        border-bottom: 1px solid var(--border);
+        background: linear-gradient(135deg, rgba(99,102,241,0.05), transparent);
+    }
+    .modal-title { font-size: 17px; font-weight: 800; color: var(--text-1); }
+    .modal-close {
+        width: 32px; height: 32px;
+        border-radius: 10px; border: 1px solid var(--border);
+        background: var(--surface-2); color: var(--text-2);
+        cursor: pointer; font-size: 14px;
+        display: grid; place-items: center;
+        transition: background 0.2s, color 0.2s, transform 0.2s;
+    }
+    .modal-close:hover { background: var(--surface-3); color: var(--text-1); transform: rotate(90deg); }
+
+    .modal-body {
+        padding: 24px 26px;
+        display: flex; flex-direction: column; gap: 18px;
+        max-height: 65vh; overflow-y: auto;
+    }
+    .modal-footer {
+        display: flex; justify-content: flex-end; gap: 10px;
+        padding: 18px 26px;
+        border-top: 1px solid var(--border);
+        background: linear-gradient(135deg, rgba(255,255,255,0.01), transparent);
+    }
+
+    .modal-alert {
+        display: none; padding: 11px 15px;
+        border-radius: 10px;
+        background: rgba(244,63,94,0.1);
+        border: 1px solid rgba(244,63,94,0.25);
+        color: var(--rose); font-size: 13px;
+    }
+    .modal-alert.show { display: block; }
+
+    .modal-icon-danger {
+        width: 56px; height: 56px; border-radius: 50%;
+        background: rgba(244,63,94,0.12); color: var(--rose);
+        display: grid; place-items: center;
+        font-size: 24px; margin: 0 auto 16px;
+        box-shadow: 0 0 0 8px rgba(244,63,94,0.06);
+        animation: dangerPulse 2s ease-in-out infinite;
+    }
+    @@keyframes dangerPulse {
+        0%,100% { box-shadow: 0 0 0 8px rgba(244,63,94,0.06); }
+        50%      { box-shadow: 0 0 0 14px rgba(244,63,94,0.02); }
+    }
+    .modal-confirm-text { text-align: center; color: var(--text-2); font-size: 14px; line-height: 1.6; }
+    .modal-confirm-text b { color: var(--text-1); }
+</style>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+    <div>
+        <div class="page-eyebrow">Management</div>
+        <h1 class="page-title">Users</h1>
+        <p class="page-desc">Manage accounts and permissions</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="openCreateModal()">
+        <span>＋</span> Add User
+    </button>
+</div>
+
+<!-- STAT ROW -->
+<div class="stat-row">
+    <div class="mini-stat s-all">
+        <div class="mini-icon mi-all">◎</div>
+        <div class="mini-info"><span class="mini-label">Total</span><span class="mini-val">@Model.Users.Count</span></div>
+    </div>
+    <div class="mini-stat s-admin">
+        <div class="mini-icon mi-admin">⛨</div>
+        <div class="mini-info"><span class="mini-label">Admins</span><span class="mini-val">@Model.Users.Count(u => u.Roles.Any(r => r.Contains("Admin")))</span></div>
+    </div>
+    <div class="mini-stat s-inst">
+        <div class="mini-icon mi-inst">⊙‍⌂</div>
+        <div class="mini-info"><span class="mini-label">Instructors</span><span class="mini-val">@Model.Users.Count(u => u.Roles.Any(r => r.Contains("Instructor")))</span></div>
+    </div>
+    <div class="mini-stat s-stud">
+        <div class="mini-icon mi-student">◈</div>
+        <div class="mini-info"><span class="mini-label">Students</span><span class="mini-val">@Model.Users.Count(u => u.Roles.All(r => !r.Contains("Admin") && !r.Contains("Instructor")))</span></div>
+    </div>
+</div>
+
+<!-- TABLE -->
+<div class="table-card">
+    <div class="table-toolbar">
+        <div class="toolbar-left">
+            <span class="toolbar-title">All Users</span>
+            <span class="toolbar-count" id="count-badge">@Model.Users.Count total</span>
+        </div>
+        <div class="search-wrap">
+            <span class="search-icon">⌕</span>
+            <input id="search" class="search-input" placeholder="Search name, email, role…" autocomplete="off" />
+        </div>
+    </div>
+
+    <table class="users-table">
+        <thead>
+            <tr><th>User</th><th>Email</th><th>Role</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="user-tbody">
+            @{
+                var gradients = new[]
+                {
+                    "linear-gradient(135deg,#6366f1,#8b5cf6)",
+                    "linear-gradient(135deg,#06b6d4,#3b82f6)",
+                    "linear-gradient(135deg,#10b981,#06b6d4)",
+                    "linear-gradient(135deg,#f59e0b,#ef4444)",
+                    "linear-gradient(135deg,#ec4899,#8b5cf6)",
+                    "linear-gradient(135deg,#f43f5e,#f59e0b)",
+                };
+                int i = 0;
+            }
+            @foreach (var user in Model.Users)
+            {
+                var words = (user.FullName ?? "?").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var initials = words.Length >= 2 ? $"{words[0][0]}{words[1][0]}".ToUpper() : words[0].Substring(0, Math.Min(2, words[0].Length)).ToUpper();
+                var grad = gradients[i++ % gradients.Length];
+                var role = user.Roles.FirstOrDefault() ?? "Student";
+
+                <tr class="user-row"
+                    data-id="@user.Id"
+                    data-fullname="@user.FullName"
+                    data-email="@user.Email"
+                    data-role="@role">
+                    <td>
+                        <div class="user-cell">
+                            <div class="user-avatar" style="background:@grad">@initials</div>
+                            <div>
+                                <div class="user-name">@user.FullName</div>
+                                <div class="user-id" title="@user.Id">@user.Id</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="user-email">@user.Email</span></td>
+                    <td>
+                        @foreach (var r in user.Roles)
+                        {
+                            var cls = r.Contains("Admin") ? "badge-admin" : r.Contains("Instructor") ? "badge-instructor" : "badge-student";
+                            <span class="badge @cls">@r</span>
+                        }
+                    </td>
+                    <td>
+                        <div class="row-actions">
+                            <button type="button" class="btn btn-ghost btn-sm" onclick="openEditModal(this.closest('tr'))">✎ Edit</button>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="openDeleteModal('@user.Id','@Html.Raw(user.FullName?.Replace("'", "\\'"))')">⌫ Delete</button>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (!Model.Users.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon">⊙</div>
+            <div class="empty-title">No users yet</div>
+            <div class="empty-desc">Add your first user to get started</div>
+        </div>
+    }
+</div>
+
+<!-- ══════════════════ CREATE / EDIT MODAL ══════════════════ -->
+<div class="modal-overlay" id="userModalOverlay">
+    <div class="modal-box">
+        <div class="modal-header">
+            <span class="modal-title" id="userModalTitle">Add User</span>
+            <button type="button" class="modal-close" onclick="closeUserModal()">✕</button>
+        </div>
+        <form id="userForm" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="f-id" />
+            <div class="modal-body">
+                <div class="modal-alert" id="generalError"></div>
+
+                <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input class="form-control" name="input.FullName" id="f-fullname" placeholder="John Doe" />
+                    <span class="form-error" data-error-for="input.FullName"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input class="form-control" name="input.Email" id="f-email" type="email" placeholder="john@example.com" />
+                    <span class="form-error" data-error-for="input.Email"></span>
+                </div>
+
+                <div class="form-group" id="passwordGroup">
+                    <label class="form-label">Password</label>
+                    <input class="form-control" name="input.Password" id="f-password" type="password" placeholder="Min 6 characters" />
+                    <span class="form-error" data-error-for="input.Password"></span>
+                </div>
+
+                <div class="form-group" id="confirmPasswordGroup">
+                    <label class="form-label">Confirm Password</label>
+                    <input class="form-control" name="input.ConfirmPassword" id="f-confirmpassword" type="password" placeholder="Repeat password" />
+                    <span class="form-error" data-error-for="input.ConfirmPassword"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Role</label>
+                    <select class="form-control" name="input.Role" id="f-role">
+                        <option value="">— Select role —</option>
+                        <option value="Admin">Admin</option>
+                        <option value="Instructor">Instructor</option>
+                        <option value="Student">Student</option>
+                    </select>
+                    <span class="form-error" data-error-for="input.Role"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" onclick="closeUserModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="userSubmitBtn">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ══════════════════ DELETE CONFIRM MODAL ══════════════════ -->
+<div class="modal-overlay" id="deleteModalOverlay">
+    <div class="modal-box" style="max-width:380px;">
+        <div class="modal-header">
+            <span class="modal-title">Delete user</span>
+            <button type="button" class="modal-close" onclick="closeDeleteModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-icon-danger">⌫</div>
+            <p class="modal-confirm-text">Are you sure you want to delete <b id="deleteUserName"></b>? This action cannot be undone.</p>
+            <div class="modal-alert" id="deleteError"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" onclick="closeDeleteModal()">Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // ── SEARCH ──
+    const searchEl = document.getElementById('search');
+    const rows     = document.querySelectorAll('.user-row');
+    const badge    = document.getElementById('count-badge');
+    const total    = rows.length;
+
+    searchEl.addEventListener('input', () => {
+        const q = searchEl.value.toLowerCase().trim();
+        let visible = 0;
+        rows.forEach(row => {
+            const match = !q || row.textContent.toLowerCase().includes(q);
+            row.style.display = match ? '' : 'none';
+            if (match) visible++;
+        });
+        badge.textContent = q ? `${visible} of ${total}` : `${total} total`;
+    });
+
+    // ── MODAL HELPERS ──
+    const userOverlay   = document.getElementById('userModalOverlay');
+    const userForm      = document.getElementById('userForm');
+    const userTitle     = document.getElementById('userModalTitle');
+    const generalError  = document.getElementById('generalError');
+    let currentMode = 'create'; // 'create' | 'edit'
+
+    function clearErrors() {
+        document.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; el.classList.remove('show'); });
+        document.querySelectorAll('.form-control').forEach(el => el.classList.remove('is-invalid'));
+        generalError.textContent = '';
+        generalError.classList.remove('show');
+    }
+
+    function showErrors(errors) {
+        clearErrors();
+        for (const key in errors) {
+            const message = errors[key];
+            if (!key) {
+                generalError.textContent = message;
+                generalError.classList.add('show');
+                continue;
+            }
+            const span = document.querySelector(`[data-error-for="${key}"]`);
+            if (span) {
+                span.textContent = message;
+                span.classList.add('show');
+                const input = userForm.querySelector(`[name="${key}"]`);
+                if (input) input.classList.add('is-invalid');
+            }
+        }
+    }
+
+    function openCreateModal() {
+        currentMode = 'create';
+        userTitle.textContent = 'Add User';
+        userForm.reset();
+        clearErrors();
+        document.getElementById('f-id').value = '';
+        document.getElementById('passwordGroup').style.display = '';
+        document.getElementById('confirmPasswordGroup').style.display = '';
+        document.getElementById('f-password').required = true;
+        userOverlay.classList.add('show');
+    }
+
+    function openEditModal(row) {
+        currentMode = 'edit';
+        userTitle.textContent = 'Edit User';
+        userForm.reset();
+        clearErrors();
+        document.getElementById('f-id').value = row.dataset.id;
+        document.getElementById('f-fullname').value = row.dataset.fullname;
+        document.getElementById('f-email').value = row.dataset.email;
+        document.getElementById('f-role').value = row.dataset.role;
+        document.getElementById('passwordGroup').style.display = 'none';
+        document.getElementById('confirmPasswordGroup').style.display = 'none';
+        document.getElementById('f-password').required = false;
+        userOverlay.classList.add('show');
+    }
+
+    function closeUserModal() {
+        userOverlay.classList.remove('show');
+    }
+
+    userForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearErrors();
+
+        const btn = document.getElementById('userSubmitBtn');
+        btn.disabled = true;
+        btn.textContent = 'Saving…';
+
+        const formData = new FormData(userForm);
+        const handler = currentMode === 'create' ? 'CreateUser' : 'EditUser';
+        const url = `?handler=${handler}`;
+
+        try {
+            const res = await fetch(url, { method: 'POST', body: formData });
+            const data = await res.json();
+
+            if (data.success) {
+                location.reload();
+            } else {
+                showErrors(data.errors || {});
+            }
+        } catch (err) {
+            generalError.textContent = 'Network error. Please try again.';
+            generalError.classList.add('show');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Save';
+        }
+    });
+
+    // ── DELETE MODAL ──
+    const deleteOverlay  = document.getElementById('deleteModalOverlay');
+    const deleteUserName = document.getElementById('deleteUserName');
+    const deleteError    = document.getElementById('deleteError');
+    const confirmBtn      = document.getElementById('confirmDeleteBtn');
+    let pendingDeleteId = null;
+
+    function openDeleteModal(id, name) {
+        pendingDeleteId = id;
+        deleteUserName.textContent = name;
+        deleteError.textContent = '';
+        deleteError.classList.remove('show');
+        deleteOverlay.classList.add('show');
+    }
+
+    function closeDeleteModal() {
+        deleteOverlay.classList.remove('show');
+        pendingDeleteId = null;
+    }
+
+    confirmBtn.addEventListener('click', async () => {
+        if (!pendingDeleteId) return;
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Deleting…';
+
+        const formData = new FormData();
+        formData.append('id', pendingDeleteId);
+        const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+        formData.append('__RequestVerificationToken', token);
+
+        try {
+            const res = await fetch('?handler=DeleteUser', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.success) {
+                location.reload();
+            } else {
+                deleteError.textContent = data.error || 'Delete failed.';
+                deleteError.classList.add('show');
+            }
+        } catch (err) {
+            deleteError.textContent = 'Network error. Please try again.';
+            deleteError.classList.add('show');
+        } finally {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'Delete';
+        }
+    });
+
+    // close modals on overlay click
+    [userOverlay, deleteOverlay].forEach(ov => {
+        ov.addEventListener('click', (e) => { if (e.target === ov) ov.classList.remove('show'); });
+    });
+</script>
+}

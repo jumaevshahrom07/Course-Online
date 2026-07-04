@@ -1,0 +1,121 @@
+@model List<MvcApp.Models.Leaderboard.LeaderboardEntryDto>
+@using MvcApp.Models.Course
+@using MvcApp.Models.Leaderboard
+@{
+    var course = ViewBag.Course as CourseDto;
+    var courseId = (Guid)ViewBag.CourseId;
+    var myPosition = ViewBag.MyPosition as MyLeaderboardPositionDto;
+}
+
+<div class="page-header d-flex flex-wrap justify-content-between align-items-end gap-2">
+    <div>
+        <h1>@ViewData["Title"]@(course is not null ? $" — {course.Title}" : "")</h1>
+        <p>@ViewData["PageDescription"]</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-controller="Courses" asp-action="Details" asp-route-id="@courseId">
+        <i class="bi bi-arrow-left"></i> К курсу
+    </a>
+</div>
+
+@if (myPosition is not null)
+{
+    <div class="my-position-card mb-3">
+        <div class="my-position-rank">#@myPosition.Rank</div>
+        <div>
+            <div class="my-position-label">Ваша позиция из @myPosition.TotalStudents</div>
+            <div class="my-position-score mono">@myPosition.CompositeScore.ToString("0.0") очков</div>
+        </div>
+        @if (myPosition.IsHiddenFromOthers)
+        {
+            <span class="badge status-pill status-pill-draft ms-auto"><i class="bi bi-eye-slash"></i> Скрыто от других</span>
+        }
+    </div>
+}
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (!Model.Any())
+        {
+            <div class="empty-state"><i class="bi bi-trophy"></i>Пока нет данных для рейтинга</div>
+        }
+        else
+        {
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:60px;">#</th>
+                        <th>Студент</th>
+                        <th>Прогресс</th>
+                        <th>Посещаемость</th>
+                        <th>Задания</th>
+                        <th class="text-end">Итого</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model)
+                    {
+                        <tr class="@(e.IsSelf ? "leaderboard-row-self" : "")">
+                            <td>
+                                @if (e.Rank == 1)
+                                {
+                                    <span class="rank-medal rank-gold">🥇</span>
+                                }
+                                else if (e.Rank == 2)
+                                {
+                                    <span class="rank-medal rank-silver">🥈</span>
+                                }
+                                else if (e.Rank == 3)
+                                {
+                                    <span class="rank-medal rank-bronze">🥉</span>
+                                }
+                                else
+                                {
+                                    <span class="mono text-muted">#@e.Rank</span>
+                                }
+                            </td>
+                            <td class="fw-semibold">
+                                @e.StudentName
+                                @if (e.IsSelf)
+                                {
+                                    <span class="badge status-pill status-pill-published ms-1">Вы</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="lb-bar"><div class="lb-bar-fill" style="width:@(e.ProgressPercent)%"></div></div>
+                                <span class="small text-muted">@e.ProgressPercent.ToString("0")%</span>
+                            </td>
+                            <td>
+                                <div class="lb-bar"><div class="lb-bar-fill lb-bar-cyan" style="width:@(e.AttendanceRatePercent)%"></div></div>
+                                <span class="small text-muted">@e.AttendanceRatePercent.ToString("0")%</span>
+                            </td>
+                            <td>
+                                <div class="lb-bar"><div class="lb-bar-fill lb-bar-pink" style="width:@(e.AvgAssignmentScorePercent)%"></div></div>
+                                <span class="small text-muted">@e.AvgAssignmentScorePercent.ToString("0")%</span>
+                            </td>
+                            <td class="text-end fw-bold mono">@e.CompositeScore.ToString("0.0")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+<style>
+    .my-position-card {
+        display: flex; align-items: center; gap: 1rem;
+        background: var(--neon-gradient, var(--primary)); border-radius: var(--card-radius);
+        padding: 1rem 1.4rem; color: #fff;
+    }
+    .my-position-rank { font-family: "Space Grotesk", sans-serif; font-size: 1.8rem; font-weight: 700; }
+    .my-position-label { font-size: .8rem; opacity: .9; }
+    .my-position-score { font-size: 1rem; font-weight: 600; }
+
+    .rank-medal { font-size: 1.2rem; }
+    [data-theme="dark"] .leaderboard-row-self > * { background: rgba(139,92,246,.08); }
+
+    .lb-bar { width: 90px; height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; display: inline-block; vertical-align: middle; margin-right: .4rem; }
+    .lb-bar-fill { height: 100%; background: var(--neon-violet, var(--primary)); border-radius: 999px; }
+    .lb-bar-cyan { background: var(--neon-cyan, #22d3ee); }
+    .lb-bar-pink { background: var(--neon-pink, #ec4899); }
+</style>

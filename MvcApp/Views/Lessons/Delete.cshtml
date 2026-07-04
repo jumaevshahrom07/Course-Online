@@ -1,0 +1,26 @@
+@model MvcApp.Models.Lesson.LessonDto
+
+<div class="page-header">
+    <h1>@ViewData["Title"]</h1>
+    <p>@ViewData["PageDescription"]</p>
+</div>
+
+<div class="card" style="max-width:600px;">
+    <div class="card-body">
+        <div class="alert alert-warning d-flex gap-2">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>Вы уверены, что хотите удалить этот урок?</span>
+        </div>
+        <dl class="row mb-0">
+            <dt class="col-sm-4 text-muted">Course</dt>
+            <dd class="col-sm-8">@Model.CourseTitle</dd>
+            <dt class="col-sm-4 text-muted">Title</dt>
+            <dd class="col-sm-8 fw-semibold">@Model.Title</dd>
+        </dl>
+        <hr />
+        <form asp-action="Delete" asp-route-id="@Model.Id" asp-route-courseId="@Model.CourseId" method="post">
+            <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Delete</button>
+            <a asp-action="Index" asp-route-courseId="@Model.CourseId" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+    </div>
+</div>

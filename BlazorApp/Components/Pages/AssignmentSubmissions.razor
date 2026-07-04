@@ -1,0 +1,73 @@
+@page "/assignments/{CourseId:guid}/{AssignmentId:guid}/submissions"
+@rendermode InteractiveServer
+@using BlazorApp.Models
+@using BlazorApp.Services
+@inject IApiService ApiService
+@inject NavigationManager Nav
+
+<h1>Сдачи и оценки</h1>
+<a href="/assignments/@CourseId" style="color:var(--neon-cyan);font-size:.85rem;">← Все задания</a>
+
+@if (_loading)
+{
+    <p style="color:var(--muted);margin-top:1rem;">Загрузка...</p>
+}
+else if (_submissions.Count == 0)
+{
+    <div class="bz-card mt-3"><p style="color:var(--muted);margin:0;">На курс никто не записан.</p></div>
+}
+else
+{
+    <div class="bz-card mt-3">
+        @foreach (var s in _submissions)
+        {
+            <div class="bz-roster-row">
+                <span style="flex:1;">
+                    @s.StudentName
+                    @if (s.HelpRequested)
+                    {
+                        <span class="bz-pill bz-pill-red ms-1" title="@s.HelpRequestNote"><i class="bi bi-life-preserver"></i> Помощь</span>
+                    }
+                </span>
+                <span class="bz-pill @StatusClass(s.Status)">@s.Status</span>
+                <input class="bz-input" type="number" style="width:80px;" placeholder="Score" @bind="s.Score" />
+                <button class="bz-btn bz-btn-primary bz-btn-sm" @onclick="() => Grade(s)"><i class="bi bi-check-lg"></i></button>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public Guid CourseId { get; set; }
+    [Parameter] public Guid AssignmentId { get; set; }
+
+    private List<SubmissionDto> _submissions = new();
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var response = await ApiService.GetAsync<List<SubmissionDto>>($"api/courses/{CourseId}/assignments/{AssignmentId}/submissions");
+        _submissions = response.Data ?? new List<SubmissionDto>();
+        _loading = false;
+    }
+
+    private async Task Grade(SubmissionDto s)
+    {
+        await ApiService.PostAsync<object>($"api/courses/{CourseId}/assignments/{AssignmentId}/grade/{s.StudentId}", new
+        {
+            score = s.Score ?? 0,
+            feedback = s.InstructorFeedback
+        });
+        s.Status = SubmissionStatus.Graded;
+        StateHasChanged();
+    }
+
+    private static string StatusClass(SubmissionStatus status) => status switch
+    {
+        SubmissionStatus.Graded => "bz-pill-green",
+        SubmissionStatus.Submitted => "bz-pill-cyan",
+        SubmissionStatus.Stuck => "bz-pill-red",
+        SubmissionStatus.InProgress => "bz-pill-amber",
+        _ => "bz-pill-gray"
+    };
+}

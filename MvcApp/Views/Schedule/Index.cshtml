@@ -1,0 +1,129 @@
+@model List<MvcApp.Models.Schedule.ScheduleSlotDto>
+@using MvcApp.Models.Course
+@{
+    var course = ViewBag.Course as CourseDto;
+    var courseId = (Guid)ViewBag.CourseId;
+    var days = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
+    var dayNames = new Dictionary<DayOfWeek, string>
+    {
+        [DayOfWeek.Monday] = "Понедельник", [DayOfWeek.Tuesday] = "Вторник", [DayOfWeek.Wednesday] = "Среда",
+        [DayOfWeek.Thursday] = "Четверг", [DayOfWeek.Friday] = "Пятница", [DayOfWeek.Saturday] = "Суббота", [DayOfWeek.Sunday] = "Воскресенье"
+    };
+}
+
+<div class="page-header d-flex flex-wrap justify-content-between align-items-end gap-2">
+    <div>
+        <h1>@ViewData["Title"]@(course is not null ? $" — {course.Title}" : "")</h1>
+        <p>@ViewData["PageDescription"]</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-controller="Courses" asp-action="Details" asp-route-id="@courseId">
+        <i class="bi bi-arrow-left"></i> К курсу
+    </a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">Добавить занятие</div>
+    <div class="card-body">
+        <form asp-action="Create" method="post" class="row g-3 align-items-end">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="CourseId" value="@courseId" />
+            <div class="col-md-3">
+                <label class="form-label">День недели</label>
+                <select name="DayOfWeek" class="form-select">
+                    @foreach (var d in days)
+                    {
+                        <option value="@((int)d)">@dayNames[d]</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Начало</label>
+                <input type="time" name="StartTime" value="18:00" class="form-control" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Конец</label>
+                <input type="time" name="EndTime" value="19:30" class="form-control" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Место / ссылка</label>
+                <input type="text" name="Location" class="form-control" placeholder="Zoom / Аудитория 204" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Добавить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="week-board">
+    @foreach (var day in days)
+    {
+        var daySlots = Model.Where(s => s.DayOfWeek == day).OrderBy(s => s.StartTime).ToList();
+        <div class="week-day-col">
+            <div class="week-day-head">@dayNames[day]</div>
+            <div class="week-day-body">
+                @if (!daySlots.Any())
+                {
+                    <div class="week-day-empty">—</div>
+                }
+                else
+                {
+                    @foreach (var s in daySlots)
+                    {
+                        <div class="week-slot-card">
+                            <div class="week-slot-time mono">@s.StartTime.ToString("HH:mm")–@s.EndTime.ToString("HH:mm")</div>
+                            @if (!string.IsNullOrWhiteSpace(s.Location))
+                            {
+                                <div class="week-slot-location"><i class="bi bi-geo-alt"></i> @s.Location</div>
+                            }
+                            <form asp-action="Delete" method="post" class="mt-1">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="courseId" value="@courseId" />
+                                <input type="hidden" name="slotId" value="@s.Id" />
+                                <button type="submit" class="week-slot-delete" title="Удалить" onclick="return confirm('Удалить занятие?');">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </form>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .week-board { display: grid; grid-template-columns: repeat(7, 1fr); gap: .75rem; }
+    .week-day-col {
+        background: var(--surface); border: 1px solid var(--border); border-radius: var(--card-radius);
+        min-height: 220px; display: flex; flex-direction: column; overflow: hidden;
+    }
+    [data-theme="dark"] .week-day-col { background: rgba(255,255,255,.04); }
+    .week-day-head {
+        padding: .6rem .7rem; font-weight: 600; font-size: .8rem; text-align: center;
+        border-bottom: 1px solid var(--border); color: var(--text);
+        font-family: "Space Grotesk", sans-serif;
+    }
+    .week-day-body { padding: .5rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; }
+    .week-day-empty { color: var(--muted); font-size: .78rem; text-align: center; padding: 1rem 0; }
+    .week-slot-card {
+        background: rgba(139,92,246,.08); border: 1px solid rgba(139,92,246,.25);
+        border-radius: 10px; padding: .5rem .6rem; position: relative;
+    }
+    [data-theme="dark"] .week-slot-card { box-shadow: 0 0 0 1px rgba(139,92,246,.08) inset; }
+    .week-slot-time { font-size: .78rem; font-weight: 600; color: var(--neon-violet, var(--primary)); }
+    .week-slot-location { font-size: .72rem; color: var(--muted); margin-top: .15rem; }
+    .week-slot-delete {
+        position: absolute; top: .3rem; right: .3rem; border: none; background: transparent;
+        color: var(--muted); font-size: .7rem; cursor: pointer; opacity: 0; transition: opacity .15s;
+    }
+    .week-slot-card:hover .week-slot-delete { opacity: 1; }
+    .week-slot-delete:hover { color: #ef4444; }
+
+    @@media (max-width: 992px) {
+        .week-board { grid-template-columns: repeat(2, 1fr); }
+    }
+    @@media (max-width: 576px) {
+        .week-board { grid-template-columns: 1fr; }
+    }
+</style>

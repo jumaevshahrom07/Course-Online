@@ -1,0 +1,75 @@
+@page "/my-learning"
+@rendermode InteractiveServer
+@using BlazorApp.Models
+@using BlazorApp.Services
+@inject IApiService ApiService
+
+<h1>My Learning</h1>
+<p style="color:var(--muted);margin-bottom:1.5rem;">Ваши курсы, прогресс и ближайшее занятие</p>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="bz-card" style="background:var(--neon-gradient);border:none;">
+            <div class="bz-card-header" style="color:#fff;">Ближайшее занятие</div>
+            @if (_nextSession is not null)
+            {
+                <div style="color:#fff;font-weight:700;font-size:1.1rem;">@_nextSession.CourseTitle</div>
+                <div style="color:rgba(255,255,255,.85);font-size:.85rem;margin-top:.3rem;">
+                    @(_nextSession.IsToday ? "Сегодня" : _nextSession.NextOccurrenceStart.ToString("dd MMM")),
+                    @_nextSession.NextOccurrenceStart.ToString("HH:mm")
+                </div>
+            }
+            else
+            {
+                <div style="color:rgba(255,255,255,.85);">Пока ничего не запланировано</div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="bz-kpi" style="height:100%;">
+            <div class="bz-kpi-value">@_enrollments.Count</div>
+            <div class="bz-kpi-label">Активных курсов</div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="bz-kpi" style="height:100%;">
+            <div class="bz-kpi-value">@(_enrollments.Count == 0 ? 0 : (int)_enrollments.Average(e => e.ProgressPercent))%</div>
+            <div class="bz-kpi-label">Средний прогресс</div>
+        </div>
+    </div>
+</div>
+
+<div class="bz-card mt-3">
+    <div class="bz-card-header">Мои курсы</div>
+    @if (_enrollments.Count == 0)
+    {
+        <p style="color:var(--muted);font-size:.85rem;">Вы пока ни на что не записаны.</p>
+    }
+    else
+    {
+        @foreach (var e in _enrollments)
+        {
+            <div class="bz-roster-row">
+                <span style="flex:1;">@e.CourseTitle</span>
+                <div style="width:140px;height:6px;background:var(--border);border-radius:999px;overflow:hidden;">
+                    <div style="height:100%;width:@(e.ProgressPercent)%;background:var(--neon-gradient);"></div>
+                </div>
+                <span class="mono" style="width:40px;text-align:right;">@e.ProgressPercent%</span>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private List<MyEnrollmentDto> _enrollments = new();
+    private NextSessionDto? _nextSession;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var enrollResponse = await ApiService.GetAsync<List<MyEnrollmentDto>>("api/enrollments/my");
+        _enrollments = enrollResponse.Data ?? new List<MyEnrollmentDto>();
+
+        var nextResponse = await ApiService.GetAsync<NextSessionDto>("api/my-schedule/next");
+        _nextSession = nextResponse.Data;
+    }
+}

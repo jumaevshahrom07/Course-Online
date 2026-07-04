@@ -1,0 +1,117 @@
+@page "/schedule/{CourseId:guid}"
+@rendermode InteractiveServer
+@using BlazorApp.Models
+@using BlazorApp.Services
+@inject IApiService ApiService
+
+<h1>Schedule</h1>
+<p style="color:var(--muted);margin-bottom:1.5rem;">@(_course?.Title ?? "...")</p>
+
+<div class="bz-card mb-3">
+    <div class="bz-card-header">Add session</div>
+    <EditForm Model="_form" OnValidSubmit="AddSlot" FormName="add-slot">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <select class="bz-select" @bind="_form.DayOfWeek">
+                    @foreach (var d in _days)
+                    {
+                        <option value="@d">@_dayNames[d]</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input class="bz-input" type="time" @bind="_form.StartTime" />
+            </div>
+            <div class="col-md-2">
+                <input class="bz-input" type="time" @bind="_form.EndTime" />
+            </div>
+            <div class="col-md-3">
+                <input class="bz-input" placeholder="Location / Zoom" @bind="_form.Location" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="bz-btn bz-btn-primary w-100">Add</button>
+            </div>
+        </div>
+    </EditForm>
+</div>
+
+@if (_loading)
+{
+    <p style="color:var(--muted);">Загрузка...</p>
+}
+else
+{
+    <div class="bz-week-board">
+        @foreach (var day in _days)
+        {
+            var slots = _slots.Where(s => s.DayOfWeek == day).OrderBy(s => s.StartTime).ToList();
+            <div class="bz-week-col">
+                <div class="bz-week-head">@_dayNames[day]</div>
+                <div class="bz-week-body">
+                    @if (!slots.Any())
+                    {
+                        <div class="bz-week-empty">—</div>
+                    }
+                    else
+                    {
+                        @foreach (var s in slots)
+                        {
+                            <div class="bz-week-slot">
+                                <div class="mono">@s.StartTime.ToString("HH:mm")–@s.EndTime.ToString("HH:mm")</div>
+                                @if (!string.IsNullOrWhiteSpace(s.Location))
+                                {
+                                    <div style="color:var(--muted);">@s.Location</div>
+                                }
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public Guid CourseId { get; set; }
+
+    private readonly DayOfWeek[] _days = { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
+    private readonly Dictionary<DayOfWeek, string> _dayNames = new()
+    {
+        [DayOfWeek.Monday] = "Пн", [DayOfWeek.Tuesday] = "Вт", [DayOfWeek.Wednesday] = "Ср",
+        [DayOfWeek.Thursday] = "Чт", [DayOfWeek.Friday] = "Пт", [DayOfWeek.Saturday] = "Сб", [DayOfWeek.Sunday] = "Вс"
+    };
+
+    private CourseDto? _course;
+    private List<ScheduleSlotDto> _slots = new();
+    private bool _loading = true;
+    private CreateScheduleSlotRequest _form = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var courseResponse = await ApiService.GetAsync<CourseDto>($"api/courses/{CourseId}");
+        _course = courseResponse.Data;
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        _loading = true;
+        var response = await ApiService.GetAsync<List<ScheduleSlotDto>>($"api/courses/{CourseId}/schedule");
+        _slots = response.Data ?? new List<ScheduleSlotDto>();
+        _loading = false;
+    }
+
+    private async Task AddSlot()
+    {
+        await ApiService.PostAsync<object>($"api/courses/{CourseId}/schedule", new
+        {
+            dayOfWeek = (int)_form.DayOfWeek,
+            startTime = _form.StartTime.ToString("HH:mm:ss"),
+            endTime = _form.EndTime.ToString("HH:mm:ss"),
+            location = _form.Location
+        });
+
+        _form = new CreateScheduleSlotRequest();
+        await Load();
+    }
+}

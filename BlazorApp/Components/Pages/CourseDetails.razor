@@ -1,0 +1,104 @@
+@page "/courses/details/{Id:guid}"
+@rendermode InteractiveServer
+@using BlazorApp.Models
+@using BlazorApp.Services
+@inject IApiService ApiService
+@inject IConfiguration Configuration
+@inject NavigationManager Nav
+
+<div class="page-header">
+    <h1>Courses</h1>
+    <p>Course details</p>
+</div>
+
+@if (_loading)
+{
+    <p style="color:var(--muted);">Загрузка...</p>
+}
+else if (_course is not null)
+{
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    @if (!string.IsNullOrEmpty(_course.ThumbnailPath))
+                    {
+                        <img src="@(BackendBaseUrl + _course.ThumbnailPath)" class="img-fluid rounded mb-3" style="max-height:200px;object-fit:cover;" alt="@_course.Title" />
+                    }
+                    else
+                    {
+                        <div class="d-flex align-items-center justify-content-center rounded mb-3" style="height:160px;background:rgba(255,255,255,.04);">
+                            <i class="bi bi-image" style="color:var(--muted);font-size:2.2rem;"></i>
+                        </div>
+                    }
+                    <span class="badge status-pill @(_course.Status == "Published" ? "status-pill-published" : "status-pill-draft") mb-2">
+                        @_course.Status
+                    </span>
+                    <div class="d-grid gap-2 mt-2">
+                        <a class="btn btn-outline-primary" href="/assignments/@_course.Id"><i class="bi bi-clipboard-check"></i> Assignments</a>
+                        <a class="btn btn-outline-primary" href="/schedule/@_course.Id"><i class="bi bi-calendar-week"></i> Schedule</a>
+                        <a class="btn btn-outline-primary" href="/leaderboard/@_course.Id"><i class="bi bi-trophy"></i> Top Students</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="mb-1">@_course.Title</h4>
+                    <p style="color:var(--muted);">@_course.Description</p>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4" style="color:var(--muted);">Category</dt>
+                        <dd class="col-sm-8">@_course.CategoryName</dd>
+
+                        <dt class="col-sm-4" style="color:var(--muted);">Instructor</dt>
+                        <dd class="col-sm-8">@_course.InstructorName</dd>
+
+                        <dt class="col-sm-4" style="color:var(--muted);">Price</dt>
+                        <dd class="col-sm-8">$@_course.Price.ToString("N2")</dd>
+
+                        <dt class="col-sm-4" style="color:var(--muted);">Level</dt>
+                        <dd class="col-sm-8"><span class="badge badge-level-@(_course.Level.ToLower())">@_course.Level</span></dd>
+
+                        <dt class="col-sm-4" style="color:var(--muted);">Lessons</dt>
+                        <dd class="col-sm-8">@_course.LessonCount</dd>
+
+                        <dt class="col-sm-4" style="color:var(--muted);">Enrollments</dt>
+                        <dd class="col-sm-8">@_course.EnrollmentCount</dd>
+
+                        <dt class="col-sm-4" style="color:var(--muted);">Average Rating</dt>
+                        <dd class="col-sm-8"><i class="bi bi-star-fill" style="color:#f59e0b;"></i> @_course.AverageRating.ToString("N1")</dd>
+
+                        <dt class="col-sm-4" style="color:var(--muted);">Created</dt>
+                        <dd class="col-sm-8">@_course.CreatedAt.ToString("dd MMM yyyy")</dd>
+                    </dl>
+                    <hr />
+                    <a class="btn btn-outline-primary" href="/courses/edit/@_course.Id"><i class="bi bi-pencil"></i> Edit Course</a>
+                    <a class="btn btn-outline-secondary" href="/courses"><i class="bi bi-arrow-left"></i> Back to Courses</a>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private CourseDto? _course;
+    private bool _loading = true;
+    private string BackendBaseUrl => (Configuration["BackendApi:BaseUrl"] ?? "http://localhost:5209/").TrimEnd('/');
+
+    protected override async Task OnInitializedAsync()
+    {
+        var response = await ApiService.GetAsync<CourseDto>($"api/courses/{Id}");
+        if (!response.IsSuccess || response.Data is null)
+        {
+            Nav.NavigateTo("/courses");
+            return;
+        }
+
+        _course = response.Data;
+        _loading = false;
+    }
+}

@@ -1,0 +1,324 @@
+@page "/settings"
+@rendermode InteractiveServer
+@using BlazorApp.Models
+@using BlazorApp.Services
+@using System.ComponentModel.DataAnnotations
+@inject IApiService ApiService
+@inject BlazorAuthState AuthState
+@inject IConfiguration Configuration
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<h1>Settings</h1>
+<p style="color:var(--muted);margin-bottom:1.5rem;">Профиль, безопасность, приватность</p>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="bz-card" style="text-align:center;">
+            @if (!string.IsNullOrWhiteSpace(_me?.AvatarPath))
+            {
+                <img src="@AvatarUrl" alt="Avatar" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid var(--border);" />
+            }
+            else
+            {
+                <div style="width:96px;height:96px;border-radius:50%;background:var(--neon-gradient);display:flex;align-items:center;justify-content:center;font-size:2rem;color:#fff;margin:0 auto;">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+            }
+            <h3 style="margin-top:1rem;font-size:1.1rem;">@AuthState.FullName</h3>
+            <p style="color:var(--muted);font-size:.85rem;">@AuthState.Role · @AuthState.Email</p>
+
+            <InputFile OnChange="UploadAvatar" accept="image/png,image/jpeg,image/webp" class="bz-input" />
+            <div style="font-size:.72rem;color:var(--muted);margin-top:.4rem;">JPG, PNG, WEBP — до 5 МБ</div>
+            @if (!string.IsNullOrWhiteSpace(_me?.AvatarPath))
+            {
+                <button class="bz-btn bz-btn-ghost mt-2" style="color:#ef4444;" @onclick="DeleteAvatar"><i class="bi bi-trash"></i> Удалить фото</button>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        @if (AuthState.Role == "Student")
+        {
+            <div class="bz-card mb-3">
+                <div class="bz-card-header">Privacy</div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div style="font-weight:600;font-size:.9rem;">Показывать меня в топ-студентах</div>
+                        <div style="color:var(--muted);font-size:.78rem;">Другие видят вас в рейтинге курса</div>
+                    </div>
+                    <button class="bz-btn @(_showOnLeaderboard ? "bz-btn-primary" : "bz-btn-ghost")" @onclick="ToggleLeaderboard">
+                        @(_showOnLeaderboard ? "Видно" : "Скрыто")
+                    </button>
+                </div>
+            </div>
+        }
+
+        <div class="bz-card mb-3">
+            <div class="bz-card-header">Profile</div>
+            <EditForm Model="_profileForm" OnValidSubmit="SaveProfile" FormName="edit-profile">
+                <DataAnnotationsValidator />
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <input class="bz-input" placeholder="Full name" @bind="_profileForm.FullName" @bind:event="oninput" />
+                        <ValidationMessage For="() => _profileForm.FullName" style="font-size:.78rem;color:#ef4444;" />
+                    </div>
+                    <div class="col-md-6">
+                        <input class="bz-input" placeholder="+992 90 123 45 67" @bind="_profileForm.PhoneNumber" @bind:event="oninput" />
+                        <ValidationMessage For="() => _profileForm.PhoneNumber" style="font-size:.78rem;color:#ef4444;" />
+                    </div>
+                </div>
+                <button type="submit" class="bz-btn bz-btn-primary mt-2">Save Profile</button>
+                @if (!string.IsNullOrEmpty(_profileMessage))
+                {
+                    <span style="font-size:.82rem;margin-left:.8rem;color:@(_profileSuccess ? "#10b981" : "#ef4444");">@_profileMessage</span>
+                }
+            </EditForm>
+        </div>
+
+        <div class="bz-card mb-3">
+            <div class="bz-card-header">Notifications</div>
+            <EditForm Model="_prefForm" OnValidSubmit="SavePreferences" FormName="preferences">
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input" type="checkbox" @bind="_prefForm.EmailNotificationsEnabled" id="emailNotifCheck" />
+                    <label class="form-check-label" for="emailNotifCheck" style="font-size:.86rem;">
+                        Email me about new enrollments / course updates
+                    </label>
+                </div>
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" @bind="_prefForm.InAppNotificationsEnabled" id="inAppNotifCheck" />
+                    <label class="form-check-label" for="inAppNotifCheck" style="font-size:.86rem;">
+                        Show in-app notification bell badge
+                    </label>
+                </div>
+                <div class="mb-3" style="max-width:220px;">
+                    <label class="form-label" style="font-size:.86rem;">Language</label>
+                    <select class="form-select form-select-sm" @bind="_prefForm.Language">
+                        <option value="ru">Русский</option>
+                        <option value="en">English</option>
+                        <option value="tj">Тоҷикӣ</option>
+                    </select>
+                </div>
+                <button type="submit" class="bz-btn bz-btn-primary btn-sm">Save preferences</button>
+                @if (!string.IsNullOrEmpty(_prefMessage))
+                {
+                    <span style="font-size:.82rem;margin-left:.8rem;color:@(_prefSuccess ? "#10b981" : "#ef4444");">@_prefMessage</span>
+                }
+            </EditForm>
+        </div>
+
+        <div class="bz-card mb-3">
+            <div class="bz-card-header">Security</div>
+            <EditForm Model="_pwForm" OnValidSubmit="ChangePassword" FormName="change-password">
+                <div class="row g-2">
+                    <div class="col-md-4"><input class="bz-input" type="password" placeholder="Current password" @bind="_pwForm.OldPassword" /></div>
+                    <div class="col-md-4"><input class="bz-input" type="password" placeholder="New password" @bind="_pwForm.NewPassword" /></div>
+                    <div class="col-md-4"><input class="bz-input" type="password" placeholder="Confirm new password" @bind="_pwForm.ConfirmPassword" /></div>
+                </div>
+                <button type="submit" class="bz-btn bz-btn-primary mt-2">Update Password</button>
+                @if (!string.IsNullOrEmpty(_pwMessage))
+                {
+                    <span style="font-size:.82rem;margin-left:.8rem;color:@(_pwSuccess ? "#10b981" : "#ef4444");">@_pwMessage</span>
+                }
+            </EditForm>
+        </div>
+
+        @if (AuthState.Role != "SuperAdmin")
+        {
+            <div class="bz-card" style="border-color:rgba(239,68,68,.25);">
+                <div class="bz-card-header" style="color:#ef4444;">Danger Zone</div>
+                <div style="font-weight:600;font-size:.88rem;color:#ef4444;">Удалить аккаунт</div>
+                <p style="color:var(--muted);font-size:.78rem;">Необратимо. Все ваши данные будут удалены.</p>
+
+                @if (!_confirmingDelete)
+                {
+                    <button class="bz-btn" style="border:1px solid #ef4444;color:#ef4444;" @onclick="() => _confirmingDelete = true">
+                        <i class="bi bi-trash"></i> Удалить аккаунт
+                    </button>
+                }
+                else
+                {
+                    <div class="d-flex gap-2 align-items-center flex-wrap">
+                        <input class="bz-input" type="password" placeholder="Пароль для подтверждения" style="max-width:220px;" @bind="_deletePassword" @bind:event="oninput" />
+                        <button class="bz-btn" style="background:#ef4444;color:#fff;" @onclick="DeleteAccount">Подтвердить удаление</button>
+                        <button class="bz-btn bz-btn-ghost" @onclick="() => _confirmingDelete = false">Отмена</button>
+                    </div>
+                    @if (!string.IsNullOrEmpty(_deleteMessage))
+                    {
+                        <div style="font-size:.82rem;margin-top:.5rem;color:#ef4444;">@_deleteMessage</div>
+                    }
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private ManagedUserDto? _me;
+    private bool _showOnLeaderboard = true;
+    private string BackendBaseUrl => (Configuration["BackendApi:BaseUrl"] ?? "http://localhost:5209/").TrimEnd('/');
+    private string AvatarUrl => BackendBaseUrl + _me?.AvatarPath;
+
+    private ChangePasswordForm _pwForm = new();
+    private string? _pwMessage;
+    private bool _pwSuccess;
+
+    private EditProfileForm _profileForm = new();
+    private string? _profileMessage;
+    private bool _profileSuccess;
+
+    private PreferencesForm _prefForm = new();
+    private string? _prefMessage;
+    private bool _prefSuccess;
+
+    private bool _confirmingDelete;
+    private string _deletePassword = "";
+    private string? _deleteMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var response = await ApiService.GetAsync<ManagedUserDto>("api/auth/me");
+        _me = response.Data;
+        _showOnLeaderboard = _me?.ShowOnLeaderboard ?? true;
+        _profileForm = new EditProfileForm { FullName = _me?.FullName ?? "", PhoneNumber = _me?.PhoneNumber };
+        _prefForm = new PreferencesForm
+        {
+            EmailNotificationsEnabled = _me?.EmailNotificationsEnabled ?? true,
+            InAppNotificationsEnabled = _me?.InAppNotificationsEnabled ?? true,
+            Language = _me?.Language ?? "ru"
+        };
+    }
+
+    private async Task UploadAvatar(InputFileChangeEventArgs e)
+    {
+        // BlazorApp's IApiService doesn't have a file-upload method (only
+        // MvcApp's does) — a bare-minimum inline multipart upload here
+        // rather than expanding the whole service just for this one call.
+        var httpClient = new HttpClient { BaseAddress = new Uri(BackendBaseUrl + "/") };
+        httpClient.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", AuthState.Token);
+
+        using var content = new MultipartFormDataContent();
+        var stream = e.File.OpenReadStream(5 * 1024 * 1024);
+        var fileContent = new StreamContent(stream);
+        fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(e.File.ContentType);
+        content.Add(fileContent, "file", e.File.Name);
+
+        var response = await httpClient.PostAsync("api/v1/avatars/upload", content);
+        if (response.IsSuccessStatusCode)
+        {
+            var meResponse = await ApiService.GetAsync<ManagedUserDto>("api/auth/me");
+            _me = meResponse.Data;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ToggleLeaderboard()
+    {
+        var response = await ApiService.PatchAsync<bool>($"api/auth/leaderboard-visibility?show={!_showOnLeaderboard}");
+        if (response.IsSuccess)
+        {
+            _showOnLeaderboard = !_showOnLeaderboard;
+        }
+    }
+
+    private async Task ChangePassword()
+    {
+        _pwMessage = null;
+        var response = await ApiService.PostAsync<object>("api/auth/change-password", new
+        {
+            oldPassword = _pwForm.OldPassword,
+            newPassword = _pwForm.NewPassword,
+            confirmNewPassword = _pwForm.ConfirmPassword
+        });
+
+        _pwSuccess = response.IsSuccess;
+        _pwMessage = response.IsSuccess ? "Пароль обновлён ✓" : (response.ErrorMessage ?? "Ошибка");
+        _pwForm = new ChangePasswordForm();
+    }
+
+    private class ChangePasswordForm
+    {
+        public string OldPassword { get; set; } = "";
+        public string NewPassword { get; set; } = "";
+        public string ConfirmPassword { get; set; } = "";
+    }
+
+    private async Task SaveProfile()
+    {
+        _profileMessage = null;
+        var response = await ApiService.PutAsync<ManagedUserDto>("api/auth/me/profile", new
+        {
+            fullName = _profileForm.FullName,
+            phoneNumber = _profileForm.PhoneNumber
+        });
+
+        _profileSuccess = response.IsSuccess;
+        _profileMessage = response.IsSuccess ? "Профиль обновлён ✓" : (response.ErrorMessage ?? "Не удалось обновить профиль");
+        if (response.IsSuccess)
+        {
+            AuthState.UpdateProfile(_profileForm.FullName);
+        }
+    }
+
+    private class EditProfileForm
+    {
+        [Required(ErrorMessage = "Full name is required"), MinLength(3), MaxLength(40)]
+        public string FullName { get; set; } = "";
+
+        [RegularExpression(@"^[\d\s\+\-\(\)]{7,20}$", ErrorMessage = "Неверный формат номера телефона")]
+        public string? PhoneNumber { get; set; }
+    }
+
+    private async Task SavePreferences()
+    {
+        _prefMessage = null;
+        var response = await ApiService.PutAsync<ManagedUserDto>("api/auth/me/preferences", new
+        {
+            emailNotificationsEnabled = _prefForm.EmailNotificationsEnabled,
+            inAppNotificationsEnabled = _prefForm.InAppNotificationsEnabled,
+            language = _prefForm.Language
+        });
+
+        _prefSuccess = response.IsSuccess;
+        _prefMessage = response.IsSuccess ? "Настройки сохранены ✓" : (response.ErrorMessage ?? "Не удалось сохранить настройки");
+    }
+
+    private class PreferencesForm
+    {
+        public bool EmailNotificationsEnabled { get; set; } = true;
+        public bool InAppNotificationsEnabled { get; set; } = true;
+        public string Language { get; set; } = "ru";
+    }
+
+    private async Task DeleteAccount()
+    {
+        _deleteMessage = null;
+        if (string.IsNullOrWhiteSpace(_deletePassword))
+        {
+            _deleteMessage = "Введите пароль для подтверждения.";
+            return;
+        }
+
+        var response = await ApiService.DeleteAsync<object>($"api/auth/me?password={Uri.EscapeDataString(_deletePassword)}");
+        if (!response.IsSuccess)
+        {
+            _deleteMessage = response.ErrorMessage ?? "Не удалось удалить аккаунт. Проверьте пароль.";
+            return;
+        }
+
+        await JS.InvokeVoidAsync("ocAuth.clear");
+        AuthState.SignOut();
+        Nav.NavigateTo("/login", forceLoad: true);
+    }
+
+    private async Task DeleteAvatar()
+    {
+        var response = await ApiService.DeleteAsync<object>("api/v1/avatars");
+        if (response.IsSuccess)
+        {
+            var meResponse = await ApiService.GetAsync<ManagedUserDto>("api/auth/me");
+            _me = meResponse.Data;
+        }
+    }
+}

@@ -1,0 +1,354 @@
+@page "/owner-console"
+@rendermode InteractiveServer
+@using BlazorApp.Models
+@using BlazorApp.Services
+@using Microsoft.AspNetCore.SignalR.Client
+@implements IAsyncDisposable
+@inject IApiService ApiService
+@inject BlazorAuthState AuthState
+@inject IConfiguration Configuration
+
+@using System.Globalization
+
+<div class="welcome-banner">
+    <i class="bi bi-graph-up-arrow welcome-banner-icon"></i>
+    <div class="welcome-banner-content">
+        <h1>Welcome back, @FirstName 👋</h1>
+        <p>Overview of the Online Course Platform</p>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-primary"><i class="bi bi-collection-play-fill"></i></div>
+            <div>
+                <div class="stat-value">@_summary.TotalCourses</div>
+                <div class="stat-label">Total Courses</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-success"><i class="bi bi-eye-fill"></i></div>
+            <div>
+                <div class="stat-value">@_summary.PublishedCourses</div>
+                <div class="stat-label">Published Courses</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-info"><i class="bi bi-mortarboard-fill"></i></div>
+            <div>
+                <div class="stat-value">@_summary.TotalStudents</div>
+                <div class="stat-label">Total Students</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-warning"><i class="bi bi-person-workspace"></i></div>
+            <div>
+                <div class="stat-value">@_summary.TotalInstructors</div>
+                <div class="stat-label">Total Instructors</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-primary"><i class="bi bi-clipboard-check-fill"></i></div>
+            <div>
+                <div class="stat-value">@_summary.TotalEnrollments</div>
+                <div class="stat-label">Total Enrollments</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-success"><i class="bi bi-play-circle-fill"></i></div>
+            <div>
+                <div class="stat-value">@_summary.ActiveEnrollments</div>
+                <div class="stat-label">Active Enrollments</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-info"><i class="bi bi-check-circle-fill"></i></div>
+            <div>
+                <div class="stat-value">@_summary.CompletedEnrollments</div>
+                <div class="stat-label">Completed Enrollments</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-warning"><i class="bi bi-star-fill"></i></div>
+            <div>
+                <div class="stat-value">@_summary.TotalReviews</div>
+                <div class="stat-label">Total Reviews</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-success"><i class="bi bi-cash-coin"></i></div>
+            <div>
+                <div class="stat-value">$@_summary.TotalRevenue.ToString("N2")</div>
+                <div class="stat-label">Total Revenue</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-warning"><i class="bi bi-stars"></i></div>
+            <div>
+                <div class="stat-value">@_summary.AveragePlatformRating.ToString("N1") / 5</div>
+                <div class="stat-label">Average Rating</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="bz-card h-100">
+            <div class="bz-card-header"><span><i class="bi bi-trophy-fill" style="color:#f59e0b;"></i> Top Courses</span></div>
+            @if (_topCourses.Count == 0)
+            {
+                <div class="empty-state"><i class="bi bi-inbox"></i>No data yet</div>
+            }
+            else
+            {
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width:40px;"></th>
+                            <th>Course</th>
+                            <th>Instructor</th>
+                            <th>Enrollments</th>
+                            <th>Rating</th>
+                            <th>Revenue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{ var rank = 1; }
+                        @foreach (var c in _topCourses)
+                        {
+                            <tr>
+                                <td><span class="rank-num rank-@rank">@rank</span></td>
+                                <td class="fw-semibold">@c.Title</td>
+                                <td style="color:var(--muted);">@c.InstructorName</td>
+                                <td>@c.EnrollmentCount</td>
+                                <td><i class="bi bi-star-fill" style="color:#f59e0b;"></i> @c.AverageRating.ToString("N1")</td>
+                                <td>$@c.Revenue.ToString("N2")</td>
+                            </tr>
+                            rank++;
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="bz-card h-100">
+            <div class="bz-card-header"><span><i class="bi bi-pie-chart-fill" style="color:var(--neon-violet);"></i> Revenue by Category</span></div>
+            @if (_revenueByCategory.Count == 0)
+            {
+                <div class="empty-state"><i class="bi bi-inbox"></i>No data yet</div>
+            }
+            else
+            {
+                var maxRevenue = _revenueByCategory.Max(c => c.TotalRevenue);
+                @foreach (var c in _revenueByCategory)
+                {
+                    var pct = maxRevenue > 0 ? (double)(c.TotalRevenue / maxRevenue) * 100 : 0;
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1" style="font-size:.85rem;">
+                            <span class="fw-semibold">@c.CategoryName</span>
+                            <span style="color:var(--muted);">$@c.TotalRevenue.ToString("N2")</span>
+                        </div>
+                        <div class="revenue-bar-track">
+                            <div class="revenue-bar-fill" style="width:@(pct.ToString("F0", CultureInfo.InvariantCulture))%"></div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+<h1>Owner Console</h1>
+<p style="color:var(--muted);margin-bottom:1.5rem;">Аудит-лог и feature flags платформы</p>
+
+<div class="bz-kpi-grid">
+    <div class="bz-kpi">
+        <div class="bz-kpi-value"><span class="bz-live-dot" style="background:@(_isConnected ? "#10b981" : "#ef4444");"></span>@(_isConnected ? "Live" : "Reconnecting...")</div>
+        <div class="bz-kpi-label">System Health</div>
+    </div>
+    <div class="bz-kpi">
+        <div class="bz-kpi-value">@_log.Count</div>
+        <div class="bz-kpi-label">Событий за последнее время</div>
+    </div>
+    <div class="bz-kpi">
+        <div class="bz-kpi-value">@_flags.Count(f => f.IsEnabled)</div>
+        <div class="bz-kpi-label">Активных feature flags</div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="bz-card">
+            <div class="bz-card-header">
+                <span>Recent critical actions</span>
+                <span class="mono" style="font-size:.7rem;color:var(--muted);">live via SignalR</span>
+            </div>
+            @if (_log.Count == 0)
+            {
+                <p style="color:var(--muted);font-size:.85rem;">Записей пока нет.</p>
+            }
+            else
+            {
+                <div>
+                    @foreach (var e in _log)
+                    {
+                        <div class="bz-log-row">
+                            <span class="bz-log-time mono">[@e.Timestamp.ToLocalTime().ToString("HH:mm:ss")]</span>
+                            <span>@e.Description</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="bz-card">
+            <div class="bz-card-header">Feature Flags</div>
+            @foreach (var f in _flags)
+            {
+                <div class="bz-roster-row">
+                    <span class="mono" style="flex:1;font-size:.8rem;">@f.Key</span>
+                    <button class="bz-btn bz-btn-sm @(f.IsEnabled ? "bz-btn-primary" : "bz-btn-ghost")"
+                            @onclick="() => ToggleFlag(f)">
+                        @(f.IsEnabled ? "ON" : "OFF")
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<AuditLogEntryDto> _log = new();
+    private List<FeatureFlagDto> _flags = new();
+    private DashboardSummaryDto _summary = new();
+    private List<TopCourseDto> _topCourses = new();
+    private List<CategoryRevenueDto> _revenueByCategory = new();
+    private HubConnection? _hubConnection;
+    private bool _isConnected;
+
+    private string FirstName => (AuthState.FullName ?? "there").Split(' ').FirstOrDefault() ?? "there";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboard();
+        await LoadLog();
+        await LoadFlags();
+
+        var baseUrl = (Configuration["BackendApi:BaseUrl"] ?? "http://localhost:5209/").TrimEnd('/');
+
+        _hubConnection = new HubConnectionBuilder()
+            .WithUrl($"{baseUrl}/hubs/auditlog", options =>
+            {
+                // Browser WebSocket handshakes can't carry an Authorization
+                // header, so the JWT goes as a query param instead — the
+                // matching OnMessageReceived handler is in WebApi/Program.cs.
+                options.AccessTokenProvider = () => Task.FromResult(AuthState.Token);
+            })
+            .WithAutomaticReconnect()
+            .Build();
+
+        _hubConnection.On<AuditLogEntryDto>("NewAuditEntry", entry =>
+        {
+            InvokeAsync(() =>
+            {
+                _log.Insert(0, entry);
+                if (_log.Count > 15) _log.RemoveAt(_log.Count - 1);
+                StateHasChanged();
+            });
+        });
+
+        _hubConnection.Reconnecting += _ => { _isConnected = false; return InvokeAsync(StateHasChanged); };
+        _hubConnection.Reconnected += _ => { _isConnected = true; return InvokeAsync(StateHasChanged); };
+        _hubConnection.Closed += _ => { _isConnected = false; return InvokeAsync(StateHasChanged); };
+
+        try
+        {
+            await _hubConnection.StartAsync();
+            _isConnected = true;
+        }
+        catch
+        {
+            // Live push failed to connect (e.g. WebApi not reachable) — the
+            // page still works off the initial LoadLog() snapshot above,
+            // it just won't update in real time until a reconnect succeeds.
+            _isConnected = false;
+        }
+    }
+
+    private async Task LoadDashboard()
+    {
+        var summaryResponse = await ApiService.GetAsync<DashboardSummaryDto>("api/dashboard/summary");
+        _summary = summaryResponse.Data ?? new DashboardSummaryDto();
+
+        var topCoursesResponse = await ApiService.GetAsync<List<TopCourseDto>>("api/dashboard/top-courses");
+        _topCourses = topCoursesResponse.Data ?? new List<TopCourseDto>();
+
+        var revenueResponse = await ApiService.GetAsync<List<CategoryRevenueDto>>("api/dashboard/revenue-by-category");
+        _revenueByCategory = revenueResponse.Data ?? new List<CategoryRevenueDto>();
+    }
+
+    private async Task LoadLog()
+    {
+        var response = await ApiService.GetAsync<List<AuditLogEntryDto>>("api/audit-log?count=15");
+        _log = response.Data ?? new List<AuditLogEntryDto>();
+    }
+
+    private async Task LoadFlags()
+    {
+        var response = await ApiService.GetAsync<List<FeatureFlagDto>>("api/feature-flags");
+        _flags = response.Data ?? new List<FeatureFlagDto>();
+
+        if (_flags.All(f => f.Key != "maintenance-mode"))
+        {
+            _flags.Insert(0, new FeatureFlagDto { Key = "maintenance-mode", IsEnabled = false, Description = "Maintenance mode" });
+        }
+    }
+
+    private async Task ToggleFlag(FeatureFlagDto flag)
+    {
+        var response = await ApiService.PutAsync<FeatureFlagDto>($"api/feature-flags/{flag.Key}", new
+        {
+            isEnabled = !flag.IsEnabled,
+            description = flag.Description
+        });
+
+        if (response.IsSuccess)
+        {
+            flag.IsEnabled = !flag.IsEnabled;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_hubConnection is not null)
+        {
+            await _hubConnection.DisposeAsync();
+        }
+    }
+}

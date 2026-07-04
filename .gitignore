@@ -1,0 +1,26 @@
+# Build outputs
+**/bin/
+**/obj/
+
+# Logs
+logs/
+*.log
+
+WebApi/logs/
+
+# Secrets / Config
+**/appsettings.Development.json
+
+# Uploaded avatars
+**/wwwroot/uploads/avatars/*
+!**/wwwroot/uploads/avatars/.gitkeep
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.suo
+
+# OS
+.DS_Store
+Thumbs.db

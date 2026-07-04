@@ -1,0 +1,90 @@
+@page "/courses"
+@rendermode InteractiveServer
+@using BlazorApp.Models
+@using BlazorApp.Services
+@inject IApiService ApiService
+@inject BlazorAuthState AuthState
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <div>
+        <h1 style="margin-bottom:0;">Courses</h1>
+        <p style="color:var(--muted);margin-bottom:1.5rem;">
+            @(AuthState.Role == "Instructor" ? "Ваши курсы" : "Все курсы платформы")
+        </p>
+    </div>
+    @if (AuthState.Role is "SuperAdmin" or "Admin" or "Instructor")
+    {
+        <a href="/courses/create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Create Course</a>
+    }
+</div>
+
+@if (_loading)
+{
+    <p style="color:var(--muted);">Загрузка...</p>
+}
+else if (_courses.Count == 0)
+{
+    <div class="bz-card">
+        <p style="color:var(--muted);margin:0;">Курсов пока нет.</p>
+    </div>
+}
+else
+{
+    <div class="courses-grid">
+        @foreach (var c in _courses)
+        {
+            <div class="bz-card bz-card-hoverable course-card">
+                <div class="course-card-top">
+                    <span class="bz-pill @(c.Status == "Published" ? "bz-pill-green" : "bz-pill-amber")">@c.Status</span>
+                    <span class="bz-pill bz-pill-cyan">@c.Level</span>
+                </div>
+                <h3 style="font-size:1.05rem;margin:.7rem 0 .3rem;"><a href="/courses/details/@c.Id" style="color:inherit;">@c.Title</a></h3>
+                <p style="color:var(--muted);font-size:.8rem;margin-bottom:.8rem;">by @c.InstructorName</p>
+                <div class="course-card-stats">
+                    <span><i class="bi bi-collection-play"></i> @c.LessonCount уроков</span>
+                    <span><i class="bi bi-people"></i> @c.EnrollmentCount студентов</span>
+                </div>
+                <div class="course-card-footer">
+                    <span class="mono" style="font-weight:700;">$@c.Price.ToString("N2")</span>
+                    <span><i class="bi bi-star-fill" style="color:#f59e0b;"></i> @c.AverageRating.ToString("N1")</span>
+                </div>
+                <div class="d-flex gap-2 mt-2">
+                    <a href="/assignments/@c.Id" class="bz-btn bz-btn-ghost bz-btn-sm flex-fill text-center"><i class="bi bi-clipboard-check"></i></a>
+                    <a href="/schedule/@c.Id" class="bz-btn bz-btn-ghost bz-btn-sm flex-fill text-center"><i class="bi bi-calendar-week"></i></a>
+                    <a href="/leaderboard/@c.Id" class="bz-btn bz-btn-ghost bz-btn-sm flex-fill text-center"><i class="bi bi-trophy"></i></a>
+                </div>
+                @if (AuthState.Role is "SuperAdmin" or "Admin" or "Instructor")
+                {
+                    <div class="d-flex gap-2 mt-2">
+                        <a href="/courses/edit/@c.Id" class="bz-btn bz-btn-ghost bz-btn-sm flex-fill text-center"><i class="bi bi-pencil"></i> Edit</a>
+                        <a href="/courses/delete/@c.Id" class="bz-btn bz-btn-ghost bz-btn-sm flex-fill text-center" style="color:#ef4444;"><i class="bi bi-trash"></i> Delete</a>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+<style>
+    .courses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+    .course-card-top { display: flex; gap: .4rem; }
+    .course-card-stats { display: flex; gap: 1rem; font-size: .78rem; color: var(--muted); margin-bottom: .8rem; }
+    .course-card-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: .7rem; font-size: .85rem; }
+</style>
+
+@code {
+    private List<CourseDto> _courses = new();
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var response = await ApiService.GetAsync<PagedResult<CourseDto>>("api/courses?page=1&pageSize=100");
+        var all = response.Data?.Items ?? new List<CourseDto>();
+
+        _courses = AuthState.Role == "Instructor"
+            ? all.Where(c => c.InstructorId == AuthState.UserId).ToList()
+            : all;
+
+        _loading = false;
+    }
+}

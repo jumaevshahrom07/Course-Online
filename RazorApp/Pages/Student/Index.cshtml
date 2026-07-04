@@ -1,0 +1,267 @@
+@page
+@model RazorApp.Pages.Student.Index
+@{
+    ViewData["Title"] = "Student Dashboard";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — EduAdmin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b0f1a; --surface: #111827; --surface-2: #1a2235; --surface-3: #202d42;
+            --border: rgba(255,255,255,0.07); --border-light: rgba(255,255,255,0.12);
+            --indigo: #6366f1; --indigo-light: #818cf8; --indigo-dim: rgba(99,102,241,0.15);
+            --violet: #8b5cf6; --emerald: #10b981; --amber: #f59e0b; --rose: #f43f5e;
+            --text-1: #f1f5f9; --text-2: #94a3b8; --text-3: #475569;
+            --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text-1); min-height: 100vh; }
+
+        /* ── Topbar ── */
+        .topbar { display: flex; align-items: center; justify-content: space-between; padding: 0 32px; height: 64px; background: var(--surface); border-bottom: 1px solid var(--border); }
+        .topbar-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
+        .brand-icon { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--indigo), var(--violet)); display: grid; place-items: center; }
+        .brand-icon svg { width: 18px; height: 18px; color: white; }
+        .topbar-user { display: flex; align-items: center; gap: 10px; }
+        .topbar-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--indigo), var(--violet)); display: grid; place-items: center; font-size: 12.5px; font-weight: 700; color: white; }
+        .topbar-user-info { display: flex; flex-direction: column; line-height: 1.25; }
+        .topbar-user-name { font-size: 12.5px; font-weight: 600; }
+        .topbar-user-role { font-size: 10.5px; color: var(--text-2); }
+        form.logout-form { margin: 0; }
+
+        /* ── Buttons ── */
+        .btn { display: inline-flex; align-items: center; gap: 7px; padding: 10px 18px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; border: none; text-decoration: none; transition: all .15s; white-space: nowrap; }
+        .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+        .btn-primary { background: var(--indigo); color: white; }
+        .btn-primary:hover { background: #4f46e5; }
+        .btn-ghost { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+        .btn-ghost:hover { background: var(--surface-3); color: var(--text-1); }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .btn-sm svg { width: 13px; height: 13px; }
+
+        /* ── Layout ── */
+        .main-scroll { padding: 32px; max-width: 1280px; margin: 0 auto; }
+        .page-header { margin-bottom: 24px; }
+        .page-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--indigo-light); margin-bottom: 4px; }
+        .page-title { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+        .page-desc { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+
+        /* ── Section header ── */
+        .section-header { display: flex; align-items: center; gap: 10px; margin: 32px 0 16px; }
+        .section-header svg { width: 18px; height: 18px; color: var(--indigo-light); flex-shrink: 0; }
+        .section-title { font-size: 17px; font-weight: 800; }
+        .section-count { font-size: 13px; font-weight: 500; color: var(--text-3); }
+
+        /* ── Course grid ── */
+        .courses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+        .course-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; display: flex; flex-direction: column; transition: border-color .2s, transform .2s; }
+        .course-card:hover { border-color: var(--border-light); transform: translateY(-2px); }
+        .course-thumb { height: 100px; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: grid; place-items: center; }
+        .course-thumb svg { width: 36px; height: 36px; color: rgba(255,255,255,0.7); }
+        .course-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+        .course-title { font-size: 15px; font-weight: 700; }
+        .course-desc { font-size: 12.5px; color: var(--text-2); line-height: 1.5; flex: 1; }
+        .course-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+        .course-price { font-size: 14px; font-weight: 700; color: var(--emerald); }
+        .badge-enrolled { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: rgba(16,185,129,.12); color: #34d399; border: 1px solid rgba(16,185,129,.2); }
+        .badge-enrolled svg { width: 11px; height: 11px; }
+
+        /* ── Empty state ── */
+        .empty-state { padding: 50px 20px; text-align: center; color: var(--text-2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        .empty-state svg { width: 40px; height: 40px; color: var(--text-3); }
+        .empty-state p { font-size: 14px; }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-brand">
+            <div class="brand-icon">
+                <!-- Academic cap -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                    <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                </svg>
+            </div>
+            <span>EduAdmin — Student</span>
+        </div>
+        <div class="topbar-user">
+            <div class="topbar-avatar">@(User.Identity?.Name?.Substring(0, Math.Min(2, User.Identity?.Name?.Length ?? 0)).ToUpper() ?? "S")</div>
+            <div class="topbar-user-info">
+                <span class="topbar-user-name">@(User.Identity?.Name ?? "Student")</span>
+                <span class="topbar-user-role">Student</span>
+            </div>
+            <form class="logout-form" method="post" asp-page="/Account/Logout">
+                <button type="submit" class="btn btn-ghost btn-sm">
+                    <!-- Power / logout icon -->
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                        <polyline points="16 17 21 12 16 7"/>
+                        <line x1="21" y1="12" x2="9" y2="12"/>
+                    </svg>
+                    Выйти
+                </button>
+            </form>
+        </div>
+    </header>
+
+    <div class="main-scroll">
+        <div class="page-header">
+            <div class="page-eyebrow">Student panel</div>
+            <h1 class="page-title">My Learning</h1>
+            <p class="page-desc">Your enrolled courses and new courses to explore</p>
+        </div>
+
+        <!-- My Courses -->
+        <div class="section-header">
+            <!-- Book open icon -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            </svg>
+            <span class="section-title">My Courses</span>
+            <span class="section-count">@Model.MyCourses.Count enrolled</span>
+        </div>
+
+        @if (Model.MyCourses.Any())
+        {
+            <div class="courses-grid">
+                @foreach (var c in Model.MyCourses)
+                {
+                    <div class="course-card">
+                        <div class="course-thumb">
+                            <!-- Play circle icon -->
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/>
+                                <polygon points="10 8 16 12 10 16 10 8"/>
+                            </svg>
+                        </div>
+                        <div class="course-body">
+                            <div class="course-title">@c.Title</div>
+                            <div class="course-desc">@(c.Description?.Length > 90 ? c.Description.Substring(0, 90) + "…" : c.Description)</div>
+                            <div class="course-meta">
+                                <span class="badge-enrolled">
+                                    <!-- Check icon -->
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="20 6 9 17 4 12"/>
+                                    </svg>
+                                    Enrolled
+                                </span>
+                                <a class="btn btn-primary btn-sm" href="/Lessons?courseId=@c.Id">
+                                    <!-- Play icon -->
+                                    <svg viewBox="0 0 24 24" fill="currentColor">
+                                        <polygon points="5 3 19 12 5 21 5 3"/>
+                                    </svg>
+                                    Continue
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <!-- Book icon -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                </svg>
+                <p>You are not enrolled in any course yet. Browse courses below to get started.</p>
+            </div>
+        }
+
+        <!-- Available Courses -->
+        <div class="section-header">
+            <!-- Search / magnifier icon -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <span class="section-title">Available Courses</span>
+            <span class="section-count">@Model.AvailableCourses.Count available</span>
+        </div>
+
+        @if (Model.AvailableCourses.Any())
+        {
+            <div class="courses-grid">
+                @foreach (var c in Model.AvailableCourses)
+                {
+                    <div class="course-card" data-id="@c.Id">
+                        <div class="course-thumb">
+                            <!-- Document / course icon -->
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <line x1="16" y1="13" x2="8" y2="13"/>
+                                <line x1="16" y1="17" x2="8" y2="17"/>
+                                <polyline points="10 9 9 9 8 9"/>
+                            </svg>
+                        </div>
+                        <div class="course-body">
+                            <div class="course-title">@c.Title</div>
+                            <div class="course-desc">@(c.Description?.Length > 90 ? c.Description.Substring(0, 90) + "…" : c.Description)</div>
+                            <div class="course-meta">
+                                <span class="course-price">$@c.Price.ToString("0.00")</span>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="enroll('@c.Id', this)">
+                                    <!-- Plus icon -->
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                                        <line x1="12" y1="5" x2="12" y2="19"/>
+                                        <line x1="5" y1="12" x2="19" y2="12"/>
+                                    </svg>
+                                    Enroll
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <!-- Grid icon -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+                    <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+                </svg>
+                <p>No new courses available right now.</p>
+            </div>
+        }
+    </div>
+
+    <form id="antiForgeryForm">@Html.AntiForgeryToken()</form>
+
+    <script>
+        async function enroll(courseId, btn) {
+            btn.disabled = true;
+            btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:13px;height:13px;animation:spin .8s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Enrolling…`;
+            const token = document.querySelector('#antiForgeryForm input[name="__RequestVerificationToken"]').value;
+            const formData = new FormData();
+            formData.append('courseId', courseId);
+            formData.append('__RequestVerificationToken', token);
+            try {
+                const res = await fetch('?handler=Enroll', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (data.success) { location.reload(); }
+                else {
+                    alert(data.error || 'Enrollment failed.');
+                    btn.disabled = false;
+                    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="width:13px;height:13px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Enroll`;
+                }
+            } catch {
+                alert('Network error. Please try again.');
+                btn.disabled = false;
+                btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="width:13px;height:13px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Enroll`;
+            }
+        }
+    </script>
+    <style>@@keyframes spin { to { transform: rotate(360deg); } }</style>
+</body>
+</html>

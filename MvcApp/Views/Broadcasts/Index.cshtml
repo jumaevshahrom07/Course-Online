@@ -1,0 +1,93 @@
+@model List<MvcApp.Models.Broadcast.BroadcastDto>
+@using MvcApp.Models.Broadcast
+@{
+    var role = Context.Session.GetString("Role") ?? "";
+    var canSend = role is "SuperAdmin" or "Admin" or "Instructor";
+}
+
+<div class="page-header">
+    <h1>@ViewData["Title"]</h1>
+    <p>@ViewData["PageDescription"]</p>
+</div>
+
+@if (canSend)
+{
+    <div class="card mb-3">
+        <div class="card-header">Новое объявление</div>
+        <div class="card-body">
+            <form asp-action="Send" method="post">
+                @Html.AntiForgeryToken()
+                <div class="row g-2">
+                    <div class="col-md-3">
+                        <input name="Title" class="form-control" placeholder="Заголовок" required minlength="3" />
+                    </div>
+                    <div class="col-md-4">
+                        <input name="Message" class="form-control" placeholder="Текст объявления" required minlength="3" />
+                    </div>
+                    <div class="col-md-2">
+                        <select name="Audience" class="form-select" id="audienceSelect">
+                            @if (role is "SuperAdmin" or "Admin")
+                            {
+                                <option value="1">Все пользователи</option>
+                                <option value="2">Все студенты</option>
+                                <option value="3">Все инструкторы</option>
+                            }
+                            <option value="4">Студенты курса</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2" id="courseSelectWrap">
+                        <select name="CourseId" class="form-select" asp-items="ViewBag.Courses">
+                            <option value="">— Курс —</option>
+                        </select>
+                    </div>
+                    <div class="col-md-1">
+                        <button type="submit" class="btn btn-neon w-100">Отправить</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (!Model.Any())
+        {
+            <div class="empty-state"><i class="bi bi-megaphone"></i>Объявлений пока нет</div>
+        }
+        else
+        {
+            @foreach (var b in Model)
+            {
+                <div style="padding:1rem 1.2rem;border-bottom:1px solid var(--border);">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="fw-semibold">@b.Title</div>
+                        <span class="mono text-muted small">@b.CreatedAt.ToLocalTime().ToString("dd.MM HH:mm")</span>
+                    </div>
+                    <p class="mb-1" style="font-size:.9rem;">@b.Message</p>
+                    <div class="text-muted small">
+                        @b.SenderName (@b.SenderRole)
+                        @if (!string.IsNullOrWhiteSpace(b.CourseTitle))
+                        {
+                            <span> · @b.CourseTitle</span>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<script>
+    (function () {
+        var audienceSelect = document.getElementById('audienceSelect');
+        var courseWrap = document.getElementById('courseSelectWrap');
+        function update() {
+            courseWrap.style.display = audienceSelect.value === '4' ? '' : 'none';
+        }
+        if (audienceSelect) {
+            audienceSelect.addEventListener('change', update);
+            update();
+        }
+    })();
+</script>

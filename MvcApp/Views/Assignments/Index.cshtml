@@ -1,0 +1,124 @@
+@model List<MvcApp.Models.Assignment.AssignmentDto>
+@using MvcApp.Models.Assignment
+@using MvcApp.Models.Course
+@{
+    var course = ViewBag.Course as CourseDto;
+    var courseId = course?.Id ?? Guid.Empty;
+}
+
+<div class="page-header d-flex flex-wrap justify-content-between align-items-end gap-2">
+    <div>
+        <h1>@ViewData["Title"]@(course is not null ? $" — {course.Title}" : "")</h1>
+        <p>@ViewData["PageDescription"]</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-controller="Courses" asp-action="Details" asp-route-id="@courseId">
+        <i class="bi bi-arrow-left"></i> К курсу
+    </a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">Новое задание</div>
+    <div class="card-body">
+        <form asp-action="Create" method="post" class="row g-3">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="CourseId" value="@courseId" />
+            <div class="col-md-4">
+                <label class="form-label">Заголовок</label>
+                <input name="Title" class="form-control" placeholder="e.g. Homework: LINQ basics" required minlength="3" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Описание</label>
+                <input name="Description" class="form-control" placeholder="Что нужно сделать" required minlength="10" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Дедлайн</label>
+                <input name="DueDate" type="datetime-local" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Макс. балл</label>
+                <input name="MaxScore" type="number" value="100" min="0" max="1000" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Урок (необязательно)</label>
+                <select name="LessonId" asp-items="ViewBag.Lessons" class="form-select">
+                    <option value="">— Весь курс —</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <div class="form-check">
+                    <input type="checkbox" name="Publish" value="true" class="form-check-input" id="publishNow" checked />
+                    <label class="form-check-label" for="publishNow">Опубликовать сразу</label>
+                </div>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Создать задание</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (!Model.Any())
+        {
+            <div class="empty-state"><i class="bi bi-clipboard-check"></i>Заданий пока нет</div>
+        }
+        else
+        {
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Заголовок</th>
+                        <th>Урок</th>
+                        <th>Дедлайн</th>
+                        <th>Сдано</th>
+                        <th>Статус</th>
+                        <th class="text-end">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@a.Title</td>
+                            <td class="text-muted">@(a.LessonTitle ?? "Весь курс")</td>
+                            <td class="text-muted">@(a.DueDate?.ToString("dd MMM yyyy HH:mm") ?? "—")</td>
+                            <td>
+                                <span class="mono">@a.SubmittedCount / @a.TotalStudents</span>
+                            </td>
+                            <td>
+                                @switch (a.Status)
+                                {
+                                    case AssignmentStatus.Published:
+                                        <span class="badge status-pill status-pill-published">Published</span>
+                                        break;
+                                    case AssignmentStatus.Closed:
+                                        <span class="badge status-pill" style="background:rgba(148,163,184,.16);color:#94a3b8;">Closed</span>
+                                        break;
+                                    default:
+                                        <span class="badge status-pill status-pill-draft">Draft</span>
+                                        break;
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group">
+                                    <a class="btn btn-sm btn-outline-primary" asp-action="Submissions" asp-route-courseId="@courseId" asp-route-assignmentId="@a.Id" title="Сдачи и оценки">
+                                        <i class="bi bi-people"></i> Сдачи
+                                    </a>
+                                    <form asp-action="Delete" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="courseId" value="@courseId" />
+                                        <input type="hidden" name="assignmentId" value="@a.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Удалить" onclick="return confirm('Удалить задание?');">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

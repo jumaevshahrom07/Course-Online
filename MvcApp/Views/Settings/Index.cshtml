@@ -1,0 +1,379 @@
+@model MvcApp.Models.Settings.SettingsViewModel
+@{
+    var isVerified = Model.Profile.Role is "SuperAdmin" or "Admin" or "Instructor";
+}
+
+<div class="page-header">
+    <h1>@ViewData["Title"]</h1>
+    <p>@ViewData["PageDescription"]</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card tg-profile-card">
+            <div class="tg-avatar-wrap">
+                @if (Model.Profile.AvatarUrl is not null)
+                {
+                    <img src="@Model.Profile.AvatarUrl" alt="Avatar" class="tg-avatar" />
+                }
+                else
+                {
+                    <div class="tg-avatar-placeholder"><i class="bi bi-person-fill"></i></div>
+                }
+                <label for="avatarFileInput" class="tg-avatar-edit-btn" title="Изменить фото">
+                    <i class="bi bi-camera-fill"></i>
+                </label>
+            </div>
+
+            <div class="tg-name">
+                @Model.Profile.FullName
+                @if (isVerified)
+                {
+                    <i class="bi bi-patch-check-fill tg-verified" title="@Model.Profile.Role"></i>
+                }
+            </div>
+            <div class="tg-role-line">@Model.Profile.Role · @Model.Profile.Email</div>
+
+            <form asp-controller="Settings" asp-action="UploadAvatar" method="post" enctype="multipart/form-data" class="mt-3" id="avatarUploadForm">
+                @Html.AntiForgeryToken()
+                <input type="file" name="avatarFile" id="avatarFileInput" accept="image/png,image/jpeg,image/webp" style="display:none;" />
+            </form>
+            <div class="form-text mt-2" style="font-size:.72rem;">JPG, PNG, WEBP — до 5 МБ. Можно подвинуть/увеличить фото перед загрузкой.</div>
+            @if (Model.Profile.AvatarUrl is not null)
+            {
+                <form asp-controller="Settings" asp-action="DeleteAvatar" method="post" class="mt-2">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Удалить фото</button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <!-- ── Crop modal — drag to reposition, scroll/pinch to zoom ────── -->
+    <div class="modal fade" id="avatarCropModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background:var(--surface);color:var(--text);border:1px solid var(--border);">
+                <div class="modal-header" style="border-color:var(--border);">
+                    <h5 class="modal-title">Настройте фото</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div style="max-height:400px;overflow:hidden;">
+                        <img id="avatarCropImage" src="" alt="" style="max-width:100%;display:block;" />
+                    </div>
+                    <p class="text-muted mt-2 mb-0" style="font-size:.78rem;">Перетащите, чтобы подвинуть. Колесо мыши / пальцы — зум.</p>
+                </div>
+                <div class="modal-footer" style="border-color:var(--border);">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-neon btn-sm" id="avatarCropConfirmBtn"><i class="bi bi-check-lg"></i> Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="tg-menu mb-3">
+            <!-- ── Edit Profile ─────────────────────────────── -->
+            <details class="tg-menu-item" open>
+                <summary>
+                    <span class="tg-menu-icon" style="background:var(--neon-cyan,#22d3ee);"><i class="bi bi-person-fill"></i></span>
+                    Edit Profile
+                    <i class="bi bi-chevron-right tg-menu-chevron"></i>
+                </summary>
+                <div class="tg-menu-body">
+                    <form asp-controller="Settings" asp-action="EditProfile" method="post" class="row g-2">
+                        @Html.AntiForgeryToken()
+                        <div class="col-md-6">
+                            <label asp-for="ProfileForm.FullName" class="form-label"></label>
+                            <input asp-for="ProfileForm.FullName" class="form-control" />
+                            <span asp-validation-for="ProfileForm.FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ProfileForm.PhoneNumber" class="form-label"></label>
+                            <input asp-for="ProfileForm.PhoneNumber" class="form-control" placeholder="+992 90 123 45 67" />
+                            <span asp-validation-for="ProfileForm.PhoneNumber" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Email</label>
+                            <input class="form-control" value="@Model.Profile.Email" disabled />
+                            <div class="form-text" style="font-size:.72rem;">Смена email — обратитесь к администратору.</div>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-neon"><i class="bi bi-check-lg"></i> Save Profile</button>
+                        </div>
+                    </form>
+                </div>
+            </details>
+
+            <!-- ── Appearance ─────────────────────────────── -->
+            <details class="tg-menu-item">
+                <summary>
+                    <span class="tg-menu-icon" style="background:var(--neon-violet,var(--primary));"><i class="bi bi-palette-fill"></i></span>
+                    Appearance
+                    <i class="bi bi-chevron-right tg-menu-chevron"></i>
+                </summary>
+                <div class="tg-menu-body">
+                    <div class="d-flex align-items-center justify-content-between py-2">
+                        <div>
+                            <div class="fw-semibold" style="font-size:.88rem;">Theme</div>
+                            <div class="text-muted" style="font-size:.76rem;">Switch between light and dark mode</div>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="settingsThemeBtn" onclick="window.toggleTheme(); updateSettingsThemeLabel();">
+                            <i class="bi bi-moon-fill" id="settingsThemeIcon"></i>
+                            <span id="settingsThemeLabel">Dark mode</span>
+                        </button>
+                    </div>
+                </div>
+            </details>
+
+            <!-- ── Notifications & Language (server-side preferences) ── -->
+            <details class="tg-menu-item">
+                <summary>
+                    <span class="tg-menu-icon" style="background:#f59e0b;"><i class="bi bi-bell-fill"></i></span>
+                    Notifications
+                    <i class="bi bi-chevron-right tg-menu-chevron"></i>
+                </summary>
+                <div class="tg-menu-body">
+                    <form asp-controller="Settings" asp-action="UpdatePreferences" method="post">
+                        @Html.AntiForgeryToken()
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" asp-for="PreferencesForm.EmailNotificationsEnabled" />
+                            <label class="form-check-label" asp-for="PreferencesForm.EmailNotificationsEnabled" style="font-size:.86rem;">
+                                Email me about new enrollments / course updates
+                            </label>
+                        </div>
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" asp-for="PreferencesForm.InAppNotificationsEnabled" />
+                            <label class="form-check-label" asp-for="PreferencesForm.InAppNotificationsEnabled" style="font-size:.86rem;">
+                                Show in-app notification bell badge
+                            </label>
+                        </div>
+                        <div class="mb-3" style="max-width:220px;">
+                            <label asp-for="PreferencesForm.Language" class="form-label" style="font-size:.86rem;">Language</label>
+                            <select asp-for="PreferencesForm.Language" class="form-select form-select-sm">
+                                <option value="ru">Русский</option>
+                                <option value="en">English</option>
+                                <option value="tj">Тоҷикӣ</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-neon btn-sm"><i class="bi bi-check-lg"></i> Save preferences</button>
+                        <div class="form-text mt-2" style="font-size:.72rem;">Сохраняется в вашем аккаунте — работает на любом устройстве.</div>
+                    </form>
+                </div>
+            </details>
+
+            @if (Model.Profile.Role == "Student")
+            {
+                <!-- ── Privacy (design spec 2.5) ─────────────── -->
+                <details class="tg-menu-item">
+                    <summary>
+                        <span class="tg-menu-icon" style="background:#10b981;"><i class="bi bi-trophy-fill"></i></span>
+                        Privacy
+                        <i class="bi bi-chevron-right tg-menu-chevron"></i>
+                    </summary>
+                    <div class="tg-menu-body">
+                        <form asp-controller="Settings" asp-action="ToggleLeaderboardVisibility" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="show" value="@(!Model.Profile.ShowOnLeaderboard)" />
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <div class="fw-semibold" style="font-size:.88rem;">Показывать меня в топ-студентах</div>
+                                    <div class="text-muted" style="font-size:.76rem;">
+                                        Другие студенты курса видят вас в рейтинге. Вы всегда видите свою позицию сами.
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-sm @(Model.Profile.ShowOnLeaderboard ? "btn-neon" : "btn-outline-secondary")">
+                                    @(Model.Profile.ShowOnLeaderboard ? "Видно" : "Скрыто")
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </details>
+            }
+
+            <!-- ── Security: change password ─────────────────── -->
+            <details class="tg-menu-item">
+                <summary>
+                    <span class="tg-menu-icon" style="background:#ef4444;"><i class="bi bi-shield-lock-fill"></i></span>
+                    Security
+                    <i class="bi bi-chevron-right tg-menu-chevron"></i>
+                </summary>
+                <div class="tg-menu-body">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" style="font-size:.86rem;"></div>
+
+                    <form asp-controller="Settings" asp-action="ChangePassword" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label asp-for="PasswordForm.OldPassword" class="form-label"></label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                <input asp-for="PasswordForm.OldPassword" class="form-control" autocomplete="current-password" id="set-old-pw" />
+                                <button type="button" class="btn toggle-pw-light" data-target="set-old-pw" tabindex="-1"><i class="bi bi-eye"></i></button>
+                            </div>
+                            <span asp-validation-for="PasswordForm.OldPassword" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label asp-for="PasswordForm.NewPassword" class="form-label"></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                                    <input asp-for="PasswordForm.NewPassword" class="form-control" autocomplete="new-password" id="set-new-pw" />
+                                    <button type="button" class="btn toggle-pw-light" data-target="set-new-pw" tabindex="-1"><i class="bi bi-eye"></i></button>
+                                </div>
+                                <span asp-validation-for="PasswordForm.NewPassword" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="PasswordForm.ConfirmNewPassword" class="form-label"></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                                    <input asp-for="PasswordForm.ConfirmNewPassword" class="form-control" autocomplete="new-password" id="set-confirm-pw" />
+                                    <button type="button" class="btn toggle-pw-light" data-target="set-confirm-pw" tabindex="-1"><i class="bi bi-eye"></i></button>
+                                </div>
+                                <span asp-validation-for="PasswordForm.ConfirmNewPassword" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-neon">
+                            <i class="bi bi-check-lg"></i> Update Password
+                        </button>
+                    </form>
+                </div>
+            </details>
+        </div>
+
+        <div class="tg-menu mb-3" style="border-color:rgba(239,68,68,.25);">
+            <details class="tg-menu-item">
+                <summary>
+                    <span class="tg-menu-icon" style="background:#ef4444;"><i class="bi bi-exclamation-triangle-fill"></i></span>
+                    Danger Zone
+                    <i class="bi bi-chevron-right tg-menu-chevron"></i>
+                </summary>
+                <div class="tg-menu-body">
+                    <div class="fw-semibold" style="font-size:.88rem;color:#ef4444;">Удалить аккаунт</div>
+                    <p class="text-muted mb-2" style="font-size:.78rem;">
+                        Необратимо. Все ваши данные будут удалены. @(Model.Profile.Role == "SuperAdmin" ? "SuperAdmin-аккаунты нельзя удалить через это меню." : "")
+                    </p>
+                    @if (Model.Profile.Role != "SuperAdmin")
+                    {
+                        <form asp-controller="Settings" asp-action="DeleteAccount" method="post" id="deleteAccountForm"
+                              onsubmit="return confirm('Это действие необратимо. Вы точно хотите удалить свой аккаунт?');">
+                            @Html.AntiForgeryToken()
+                            <div class="input-group" style="max-width:320px;">
+                                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                <input asp-for="DeleteForm.Password" class="form-control" placeholder="Пароль для подтверждения" />
+                                <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Удалить</button>
+                            </div>
+                            <span asp-validation-for="DeleteForm.Password" class="text-danger small"></span>
+                        </form>
+                    }
+                </div>
+            </details>
+        </div>
+
+        <div class="tg-menu">
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="tg-logout-row">
+                    <span class="tg-menu-icon" style="background:rgba(239,68,68,.16);color:#ef4444;"><i class="bi bi-box-arrow-right"></i></span>
+                    Выйти из аккаунта
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+    <script>
+        (function () {
+            var fileInput = document.getElementById('avatarFileInput');
+            var cropImage = document.getElementById('avatarCropImage');
+            var confirmBtn = document.getElementById('avatarCropConfirmBtn');
+            var uploadForm = document.getElementById('avatarUploadForm');
+            var modalEl = document.getElementById('avatarCropModal');
+            if (!fileInput || !window.bootstrap) return;
+
+            var modal = new bootstrap.Modal(modalEl);
+            var cropper = null;
+
+            fileInput.addEventListener('change', function () {
+                var file = fileInput.files[0];
+                if (!file) return;
+
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    cropImage.src = e.target.result;
+                    modal.show();
+                };
+                reader.readAsDataURL(file);
+            });
+
+            // Initialize Cropper only once the modal is actually visible —
+            // Cropper.js measures the image's rendered size, which is wrong
+            // if the modal (and therefore the image) is still display:none.
+            modalEl.addEventListener('shown.bs.modal', function () {
+                if (cropper) cropper.destroy();
+                cropper = new Cropper(cropImage, {
+                    aspectRatio: 1,       // square, matches the circular avatar
+                    viewMode: 1,          // keep the crop box within the image
+                    dragMode: 'move',     // drag = pan the photo, not draw a new box
+                    autoCropArea: 1,
+                    background: false
+                });
+            });
+
+            modalEl.addEventListener('hidden.bs.modal', function () {
+                if (cropper) { cropper.destroy(); cropper = null; }
+                fileInput.value = ''; // allow re-selecting the same file later
+            });
+
+            confirmBtn.addEventListener('click', function () {
+                if (!cropper) return;
+
+                cropper.getCroppedCanvas({ width: 512, height: 512 }).toBlob(function (blob) {
+                    // Swap the form's file input for the already-cropped blob —
+                    // the server still re-validates/re-encodes it (AvatarService),
+                    // this just lets the person choose WHERE the crop sits
+                    // instead of always getting a blind center-crop.
+                    var croppedFile = new File([blob], 'avatar.jpg', { type: 'image/jpeg' });
+                    var dataTransfer = new DataTransfer();
+                    dataTransfer.items.add(croppedFile);
+                    fileInput.files = dataTransfer.files;
+
+                    modal.hide();
+                    uploadForm.submit();
+                }, 'image/jpeg', 0.92);
+            });
+        })();
+
+        function updateSettingsThemeLabel() {
+            var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            var icon = document.getElementById('settingsThemeIcon');
+            var label = document.getElementById('settingsThemeLabel');
+            if (icon)  icon.className = isDark ? 'bi bi-sun-fill' : 'bi bi-moon-fill';
+            if (label) label.textContent = isDark ? 'Light mode' : 'Dark mode';
+        }
+
+        (function () {
+            updateSettingsThemeLabel();
+
+            document.querySelectorAll('.toggle-pw-light').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var input = document.getElementById(btn.dataset.target);
+                    var icon = btn.querySelector('i');
+                    if (input.type === 'password') {
+                        input.type = 'text';
+                        icon.className = 'bi bi-eye-slash';
+                    } else {
+                        input.type = 'password';
+                        icon.className = 'bi bi-eye';
+                    }
+                });
+            });
+        })();
+    </script>
+}

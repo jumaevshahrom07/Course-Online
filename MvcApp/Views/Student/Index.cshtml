@@ -1,0 +1,155 @@
+@model MvcApp.Models.Student.StudentDashboardViewModel
+@using MvcApp.Models.Common
+
+<div class="page-header">
+    <h1>@ViewData["Title"]</h1>
+    <p>@ViewData["PageDescription"]</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card-neon">
+            <div class="stat-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
+            <div>
+                <div class="stat-value">@Model.TotalEnrollments</div>
+                <div class="stat-label">Enrolled Courses</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card-neon">
+            <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+            <div>
+                <div class="stat-value">@Model.InProgressCourses</div>
+                <div class="stat-label">In Progress</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card-neon">
+            <div class="stat-icon"><i class="bi bi-patch-check-fill"></i></div>
+            <div>
+                <div class="stat-value">@Model.CompletedCourses</div>
+                <div class="stat-label">Completed</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card-neon">
+            <div class="stat-icon"><i class="bi bi-graph-up-arrow"></i></div>
+            <div>
+                <div class="stat-value">@Model.AverageProgress%</div>
+                <div class="stat-label">Average Progress</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><i class="bi bi-journal-bookmark-fill"></i> My Learning</div>
+    <div class="card-body p-0">
+        @if (Model.MyEnrollments.Count == 0)
+        {
+            <div class="empty-state-neon">
+                <i class="bi bi-backpack4 gradient-text"></i>
+                <p class="mb-0">You're not enrolled in any course yet — pick one from the catalog below.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Course</th>
+                            <th>Status</th>
+                            <th style="width:220px;">Progress</th>
+                            <th>Enrolled</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var e in Model.MyEnrollments)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@e.CourseTitle</td>
+                            <td>
+                                @switch (e.Status)
+                                {
+                                    case EnrollmentStatus.Completed:
+                                        <span class="badge bg-soft-success">Completed</span>
+                                        break;
+                                    case EnrollmentStatus.Cancelled:
+                                        <span class="badge bg-soft-danger">Cancelled</span>
+                                        break;
+                                    default:
+                                        <span class="badge badge-soft-neon">Active</span>
+                                        break;
+                                }
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress-neon flex-grow-1">
+                                        <div style="width:@(e.ProgressPercent)%;"></div>
+                                    </div>
+                                    <span class="small text-muted">@e.ProgressPercent%</span>
+                                </div>
+                            </td>
+                            <td class="small text-muted">@e.EnrolledAt.ToString("dd MMM yyyy")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><i class="bi bi-collection-play-fill"></i> Browse Courses</div>
+    <div class="card-body">
+        @if (Model.AvailableCourses.Count == 0)
+        {
+            <div class="empty-state-neon">
+                <i class="bi bi-emoji-frown gradient-text"></i>
+                <p class="mb-0">No published courses are available right now.</p>
+            </div>
+        }
+        else
+        {
+            <div class="row g-3">
+            @foreach (var c in Model.AvailableCourses)
+            {
+                var enrolled = Model.EnrolledCourseIds.Contains(c.Id);
+                <div class="col-md-6 col-lg-4">
+                    <div class="course-card-neon">
+                        <div class="course-card-top"></div>
+                        <div class="course-card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <h6 class="mb-1">@c.Title</h6>
+                                <span class="badge badge-level-@c.Level.ToString().ToLower()">@c.Level</span>
+                            </div>
+                            <div class="small text-muted">@c.CategoryName · @c.InstructorName</div>
+                            <div class="d-flex align-items-center justify-content-between mt-auto pt-2">
+                                <span class="fw-bold">$@c.Price.ToString("0.00")</span>
+                                @if (enrolled)
+                                {
+                                    <span class="badge bg-soft-success"><i class="bi bi-check-circle"></i> Enrolled</span>
+                                }
+                                else
+                                {
+                                    <form asp-action="Enroll" asp-route-courseId="@c.Id" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-neon btn-sm">
+                                            <i class="bi bi-plus-circle"></i> Enroll
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+            </div>
+        }
+    </div>
+</div>

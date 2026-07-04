@@ -1,0 +1,77 @@
+@page "/moderation"
+@rendermode InteractiveServer
+@using BlazorApp.Models
+@using BlazorApp.Services
+@inject IApiService ApiService
+
+<h1>Moderation Queue</h1>
+<p style="color:var(--muted);margin-bottom:1.5rem;">Отзывы, помеченные как Flagged, ждут решения модератора</p>
+
+@if (_loading)
+{
+    <p style="color:var(--muted);">Загрузка...</p>
+}
+else if (_queue.Count == 0)
+{
+    <div class="bz-card">
+        <p style="color:var(--muted);margin:0;"><i class="bi bi-check-circle"></i> Очередь пуста — нечего разбирать.</p>
+    </div>
+}
+else
+{
+    @foreach (var r in _queue)
+    {
+        <div class="bz-card mb-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div style="font-weight:600;">@r.StudentName <span style="color:var(--muted);font-weight:400;">on</span> @r.CourseTitle</div>
+                    <div class="mono" style="font-size:.78rem;color:var(--muted);">@r.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
+                </div>
+                <span class="bz-pill bz-pill-amber">
+                    @for (int i = 0; i < r.Rating; i++) { <text>★</text> }
+                </span>
+            </div>
+            <p style="margin:.7rem 0;">@r.Comment</p>
+            <div class="d-flex gap-2">
+                <button class="bz-btn bz-btn-primary bz-btn-sm" @onclick="() => Moderate(r.Id, ReviewStatus.Visible)">
+                    <i class="bi bi-check-lg"></i> Approve
+                </button>
+                <button class="bz-btn bz-btn-ghost bz-btn-sm" style="color:#ef4444;" @onclick="() => Moderate(r.Id, ReviewStatus.Hidden)">
+                    <i class="bi bi-eye-slash"></i> Hide
+                </button>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private List<ReviewDto> _queue = new();
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        _loading = true;
+        var response = await ApiService.GetAsync<List<ReviewDto>>("api/moderation-queue");
+        _queue = response.Data ?? new List<ReviewDto>();
+        _loading = false;
+    }
+
+    private async Task Moderate(Guid reviewId, ReviewStatus status)
+    {
+        var review = _queue.FirstOrDefault(r => r.Id == reviewId);
+        if (review is null) return;
+
+        await ApiService.PutAsync<object>($"api/courses/{review.CourseId}/reviews/{reviewId}/moderate", new
+        {
+            status = (int)status
+        });
+
+        _queue.RemoveAll(r => r.Id == reviewId);
+        StateHasChanged();
+    }
+}

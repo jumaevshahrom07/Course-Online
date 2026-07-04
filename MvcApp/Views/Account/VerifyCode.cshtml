@@ -1,0 +1,143 @@
+@model MvcApp.Models.Account.VerifyCodeViewModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Enter Verification Code";
+}
+
+<div class="auth-wrapper" data-bs-theme="dark">
+    <div class="auth-bg-grid"></div>
+    <div class="auth-card">
+
+        <!-- Icon -->
+        <div class="auth-icon">
+            <i class="bi bi-shield-lock"></i>
+        </div>
+
+        <h3 class="text-center mb-1">Check your email</h3>
+        <p class="text-center text-muted mb-1" style="font-size:.88rem;">
+            We sent a 6-digit code to
+        </p>
+        <p class="text-center fw-semibold mb-4" style="font-size:.9rem;">
+            @Model.Email
+        </p>
+
+        @if (TempData["SuccessMessage"] is string success)
+        {
+            <div class="alert alert-success py-2 d-flex align-items-center gap-2" style="font-size:.86rem;">
+                <i class="bi bi-check-circle-fill"></i> @success
+            </div>
+        }
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" style="font-size:.86rem;"></div>
+
+        <form asp-controller="Account" asp-action="VerifyCode" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Email" />
+
+            <div class="mb-3">
+                <label asp-for="Code" class="form-label">Verification Code</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-key"></i></span>
+                    <input asp-for="Code"
+                           type="password"
+                           class="form-control text-center fw-bold letter-spacing-widest"
+                           placeholder="● ● ● ● ● ●"
+                           maxlength="6"
+                           autocomplete="one-time-code"
+                           inputmode="numeric"
+                           id="verify-code"
+                           style="font-size:1.3rem; letter-spacing:.4rem;" />
+                    <button type="button" class="btn toggle-pw" data-target="verify-code" tabindex="-1">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="Code" class="text-danger small"></span>
+                <div class="form-text" style="font-size:.72rem;color:var(--muted);">
+                    Typed the wrong digits? Tap the eye icon to check before submitting.
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 mb-3">
+                <i class="bi bi-arrow-right-circle"></i> Verify Code
+            </button>
+        </form>
+
+        <!-- Resend Code form -->
+        <div class="text-center">
+            <p class="text-muted mb-2" style="font-size:.84rem;">Didn't receive the email?</p>
+            <form asp-controller="Account" asp-action="ResendCode" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="email" value="@Model.Email" />
+                <button type="submit"
+                        class="btn btn-link p-0 fw-semibold"
+                        style="font-size:.86rem; text-decoration:none;"
+                        id="resend-btn">
+                    <i class="bi bi-arrow-repeat"></i> Resend Code
+                </button>
+            </form>
+        </div>
+
+        <div class="text-center mt-3">
+            <a asp-controller="Account" asp-action="ForgotPassword"
+               class="text-decoration-none" style="font-size:.84rem;">
+                <i class="bi bi-arrow-left"></i> Change email address
+            </a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+    // Show/hide the verification code ("глазок")
+    document.querySelectorAll('.toggle-pw').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const input = document.getElementById(btn.dataset.target);
+            const icon  = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'bi bi-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'bi bi-eye';
+            }
+        });
+    });
+
+    // Resend cooldown — 60 seconds
+    (function () {
+        const btn = document.getElementById('resend-btn');
+        if (!btn) return;
+
+        const STORAGE_KEY = 'resend_ts';
+        const COOLDOWN = 60;
+
+        function startCooldown(secondsLeft) {
+            btn.disabled = true;
+            const interval = setInterval(() => {
+                secondsLeft--;
+                btn.innerHTML = `<i class="bi bi-clock"></i> Resend in ${secondsLeft}s`;
+                if (secondsLeft <= 0) {
+                    clearInterval(interval);
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Resend Code';
+                    localStorage.removeItem(STORAGE_KEY);
+                }
+            }, 1000);
+        }
+
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+            const elapsed = Math.floor((Date.now() - parseInt(stored, 10)) / 1000);
+            const remaining = COOLDOWN - elapsed;
+            if (remaining > 0) { startCooldown(remaining); }
+        }
+
+        btn.closest('form').addEventListener('submit', () => {
+            localStorage.setItem(STORAGE_KEY, Date.now().toString());
+            startCooldown(COOLDOWN);
+        });
+    })();
+    </script>
+}

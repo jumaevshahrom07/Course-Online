@@ -1,0 +1,137 @@
+@page "/login"
+@rendermode InteractiveServer
+@layout BlankLayout
+@using BlazorApp.Models
+@using BlazorApp.Services
+@inject IApiService ApiService
+@inject BlazorAuthState AuthState
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<div class="auth-split">
+    <div class="auth-split-brand">
+        <div class="auth-split-grid"></div>
+        <div class="spotlight-overlay"></div>
+        <div class="auth-split-brand-content">
+            <div class="auth-split-logo">
+                <span class="auth-split-logo-icon"><i class="bi bi-mortarboard-fill"></i></span>
+                Online Courses
+            </div>
+            <h1 class="auth-split-headline">Управляйте курсами.<br />Растите студентов.</h1>
+            <p class="auth-split-sub">
+                Единая панель для Admin, Instructor и Moderator — курсы, расписание,
+                задания и модерация в одном месте.
+            </p>
+        </div>
+        <div class="auth-split-stats">
+            <div>
+                <div class="auth-split-stat-value">500+</div>
+                <div class="auth-split-stat-label">Courses</div>
+            </div>
+            <div>
+                <div class="auth-split-stat-value">50K+</div>
+                <div class="auth-split-stat-label">Students</div>
+            </div>
+            <div>
+                <div class="auth-split-stat-value">98%</div>
+                <div class="auth-split-stat-label">Completion</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="auth-split-form-panel">
+        <div class="auth-card">
+            <div class="auth-icon"><i class="bi bi-mortarboard-fill"></i></div>
+            <h3 class="text-center mb-1">Welcome back</h3>
+            <p class="text-center text-muted mb-4" style="font-size:.88rem;">
+                Вход для <strong>Instructor</strong>, <strong>Admin</strong>, <strong>SuperAdmin</strong> или <strong>Moderator</strong>.
+            </p>
+
+            @if (!string.IsNullOrEmpty(_error))
+            {
+                <div class="alert alert-danger py-2" style="font-size:.86rem;">@_error</div>
+            }
+
+            <EditForm Model="_model" OnValidSubmit="HandleLogin">
+                <DataAnnotationsValidator />
+
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                        <InputText @bind-Value="_model.Email" class="form-control" placeholder="you@example.com" autocomplete="username" />
+                    </div>
+                    <ValidationMessage For="() => _model.Email" class="text-danger small" />
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label mb-0">Пароль</label>
+                    <div class="input-group mt-1">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <InputText @bind-Value="_model.Password" type="@(_showPassword ? "text" : "password")" class="form-control" placeholder="••••••••" autocomplete="current-password" />
+                        <button type="button" class="btn toggle-pw" tabindex="-1" @onclick="() => _showPassword = !_showPassword">
+                            <i class="bi @(_showPassword ? "bi-eye-slash" : "bi-eye")"></i>
+                        </button>
+                    </div>
+                    <ValidationMessage For="() => _model.Password" class="text-danger small" />
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 mt-3" disabled="@_loading">
+                    <i class="bi bi-box-arrow-in-right"></i> @(_loading ? "Входим..." : "Sign In")
+                </button>
+            </EditForm>
+        </div>
+    </div>
+</div>
+
+@code {
+    private readonly LoginModel _model = new();
+    private string? _error;
+    private bool _loading;
+    private bool _showPassword;
+
+    private async Task HandleLogin()
+    {
+        _loading = true;
+        _error = null;
+
+        var response = await ApiService.PostAsync<AuthResponseDto>("api/auth/login", new
+        {
+            email = _model.Email,
+            password = _model.Password
+        });
+
+        _loading = false;
+
+        if (!response.IsSuccess || response.Data is null)
+        {
+            _error = response.ErrorMessage ?? "Не удалось войти. Проверьте email и пароль.";
+            return;
+        }
+
+        var auth = response.Data;
+        var role = auth.User.Roles.FirstOrDefault() ?? "Student";
+
+        AuthState.SignIn(auth.Token, auth.User.Id, auth.User.FullName, auth.User.Email, role, auth.User.AvatarPath);
+
+        await JS.InvokeVoidAsync("ocAuth.save", new
+        {
+            token = auth.Token,
+            userId = auth.User.Id,
+            fullName = auth.User.FullName,
+            email = auth.User.Email,
+            role,
+            avatarPath = auth.User.AvatarPath
+        });
+
+        var landing = role switch
+        {
+            "SuperAdmin" => "/owner-console",
+            "Admin" or "Instructor" => "/instructor",
+            "Moderator" => "/moderation",
+            _ => "/my-learning"
+        };
+
+        Nav.NavigateTo(landing);
+    }
+}

@@ -1,0 +1,95 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@using BlazorApp.Services
+@using System.Text.Json
+@inject BlazorAuthState AuthState
+@inject NavigationManager Nav
+
+@if (!AuthState.IsAuthenticated)
+{
+    <p class="text-center mt-5">Redirecting to login…</p>
+}
+else
+{
+    <div class="app-shell">
+        <Sidebar />
+        <div class="app-main">
+            <div class="bz-topbar">
+                <div><span class="bz-live-dot"></span> <span class="mono" style="font-size:.8rem;color:var(--muted);">Live</span></div>
+                <div style="font-size:.85rem;">
+                    <strong>@AuthState.FullName</strong>
+                    <span style="color:var(--muted);"> · @AuthState.Role</span>
+                </div>
+            </div>
+            <div class="app-content">
+                @Body
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    // Supplied automatically by the Razor Components endpoint during any
+    // server-side render pass (initial prerender AND enhanced-navigation
+    // round-trips) — null once a page is running purely client-side over
+    // an already-connected circuit, where AuthState is already populated
+    // anyway so we don't need it.
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+
+    protected override void OnInitialized()
+    {
+        AuthState.Changed += StateHasChanged;
+
+        if (!AuthState.IsAuthenticated)
+        {
+            TryRestoreFromCookie();
+        }
+
+        if (!AuthState.IsAuthenticated)
+        {
+            Nav.NavigateTo("/login");
+        }
+    }
+
+    // See wwwroot/js/authStorage.js for why this has to be a cookie
+    // (read synchronously here) rather than localStorage.
+    private void TryRestoreFromCookie()
+    {
+        var raw = HttpContext?.Request.Cookies["oc_auth"];
+        if (string.IsNullOrEmpty(raw))
+        {
+            return;
+        }
+
+        try
+        {
+            var saved = JsonSerializer.Deserialize<StoredAuth>(raw, JsonOptions);
+            if (saved is not null && !string.IsNullOrEmpty(saved.Token))
+            {
+                AuthState.SignIn(saved.Token, saved.UserId, saved.FullName, saved.Email, saved.Role, saved.AvatarPath);
+            }
+        }
+        catch (JsonException)
+        {
+            // Malformed/stale cookie — fall through to the login redirect.
+        }
+    }
+
+    public void Dispose()
+    {
+        AuthState.Changed -= StateHasChanged;
+    }
+
+    private class StoredAuth
+    {
+        public string Token { get; set; } = "";
+        public string UserId { get; set; } = "";
+        public string FullName { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Role { get; set; } = "";
+        public string? AvatarPath { get; set; }
+    }
+}

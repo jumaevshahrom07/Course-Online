@@ -1,0 +1,81 @@
+@model MvcApp.Models.Lesson.LessonFormViewModel
+
+<div class="page-header">
+    <h1>@ViewData["Title"]</h1>
+    <p>@ViewData["PageDescription"]</p>
+</div>
+
+<div class="card" style="max-width:680px;">
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div class="mb-3">
+                <label class="form-label">Course</label>
+                <select asp-items="ViewBag.Courses" class="form-select" disabled>
+                </select>
+                <input type="hidden" asp-for="CourseId" />
+            </div>
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Content" class="form-label"></label>
+                <textarea asp-for="Content" class="form-control" rows="4"></textarea>
+                <span asp-validation-for="Content" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="VideoUrl" class="form-label"></label>
+                <input asp-for="VideoUrl" class="form-control" placeholder="https://www.youtube.com/watch?v=..." id="videoUrlInput" />
+                <span asp-validation-for="VideoUrl" class="text-danger small"></span>
+                <img id="videoUrlThumb" src="" alt="" style="display:none;max-width:200px;border-radius:8px;margin-top:.5rem;border:1px solid var(--border);" />
+                <div class="form-text">Optional. Students will see this video embedded and get a checkmark once they finish watching it.</div>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="Order" class="form-label"></label>
+                    <input asp-for="Order" type="number" class="form-control" />
+                    <span asp-validation-for="Order" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="DurationMinutes" class="form-label"></label>
+                    <input asp-for="DurationMinutes" type="number" class="form-control" />
+                    <span asp-validation-for="DurationMinutes" class="text-danger small"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> @ViewData["ButtonText"]</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var input = document.getElementById('videoUrlInput');
+            var thumb = document.getElementById('videoUrlThumb');
+            if (!input || !thumb) return;
+
+            function extractYouTubeId(url) {
+                var match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
+                return match ? match[1] : null;
+            }
+
+            function updatePreview() {
+                var id = extractYouTubeId(input.value || '');
+                if (id) {
+                    thumb.src = 'https://img.youtube.com/vi/' + id + '/mqdefault.jpg';
+                    thumb.style.display = 'block';
+                } else {
+                    thumb.style.display = 'none';
+                }
+            }
+
+            input.addEventListener('input', updatePreview);
+            updatePreview();
+        })();
+    </script>
+}

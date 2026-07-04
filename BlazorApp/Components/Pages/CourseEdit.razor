@@ -1,0 +1,138 @@
+@page "/courses/edit/{Id:guid}"
+@rendermode InteractiveServer
+@using BlazorApp.Models
+@using BlazorApp.Services
+@inject IApiService ApiService
+@inject NavigationManager Nav
+
+<div class="page-header">
+    <h1>Courses</h1>
+    <p>Edit course</p>
+</div>
+
+@if (_loading)
+{
+    <p style="color:var(--muted);">Загрузка...</p>
+}
+else
+{
+    <div class="card" style="max-width:820px;">
+        <div class="card-body p-3">
+            @if (!string.IsNullOrEmpty(_error))
+            {
+                <div class="alert alert-danger py-2">@_error</div>
+            }
+            <EditForm Model="_model" OnValidSubmit="HandleEdit">
+                <DataAnnotationsValidator />
+                <div class="mb-3">
+                    <label class="form-label">Title</label>
+                    <InputText @bind-Value="_model.Title" class="form-control" />
+                    <ValidationMessage For="() => _model.Title" class="text-danger small" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <InputTextArea @bind-Value="_model.Description" class="form-control" rows="4" />
+                    <ValidationMessage For="() => _model.Description" class="text-danger small" />
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Price</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <InputNumber @bind-Value="_model.Price" step="0.01" class="form-control" />
+                        </div>
+                        <ValidationMessage For="() => _model.Price" class="text-danger small" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Level</label>
+                        <InputSelect @bind-Value="_model.Level" class="form-select">
+                            @foreach (var level in Enum.GetValues<CourseLevel>())
+                            {
+                                <option value="@level">@level</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Category</label>
+                        <InputSelect @bind-Value="_model.CategoryId" class="form-select">
+                            <option value="@Guid.Empty">Select category</option>
+                            @foreach (var cat in _categories)
+                            {
+                                <option value="@cat.Id">@cat.Name</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="() => _model.CategoryId" class="text-danger small" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Status</label>
+                        <InputSelect @bind-Value="_model.Status" class="form-select">
+                            @foreach (var status in Enum.GetValues<CourseStatus>())
+                            {
+                                <option value="@status">@status</option>
+                            }
+                        </InputSelect>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Update Course</button>
+                <a href="/courses" class="btn btn-outline-secondary">Cancel</a>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private CourseFormModel _model = new();
+    private List<CategoryDto> _categories = new();
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var categoriesResponse = await ApiService.GetAsync<List<CategoryDto>>("api/Category");
+        _categories = categoriesResponse.Data ?? new List<CategoryDto>();
+
+        var response = await ApiService.GetAsync<CourseDto>($"api/courses/{Id}");
+        if (!response.IsSuccess || response.Data is null)
+        {
+            Nav.NavigateTo("/courses");
+            return;
+        }
+
+        var course = response.Data;
+        _model = new CourseFormModel
+        {
+            Title = course.Title,
+            Description = course.Description,
+            Price = course.Price,
+            Level = Enum.Parse<CourseLevel>(course.Level),
+            CategoryId = course.CategoryId,
+            Status = Enum.Parse<CourseStatus>(course.Status)
+        };
+
+        _loading = false;
+    }
+
+    private async Task HandleEdit()
+    {
+        _error = null;
+        var response = await ApiService.PutAsync<CourseDto>($"api/courses/{Id}", new
+        {
+            title = _model.Title,
+            description = _model.Description,
+            price = _model.Price,
+            level = (int)_model.Level,
+            categoryId = _model.CategoryId,
+            status = (int)_model.Status
+        });
+
+        if (!response.IsSuccess)
+        {
+            _error = response.ErrorMessage ?? "Не удалось обновить курс.";
+            return;
+        }
+
+        Nav.NavigateTo("/courses");
+    }
+}

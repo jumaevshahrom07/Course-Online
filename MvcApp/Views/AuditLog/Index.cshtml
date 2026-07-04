@@ -1,0 +1,53 @@
+@model List<MvcApp.Models.AuditLog.AuditLogEntryDto>
+
+<div class="page-header">
+    <h1>@ViewData["Title"]</h1>
+    <p>@ViewData["PageDescription"]</p>
+</div>
+
+<div class="card audit-log-card">
+    <div class="card-body p-0">
+        @if (!Model.Any())
+        {
+            <div class="empty-state"><i class="bi bi-clock-history"></i>Записей пока нет</div>
+        }
+        else
+        {
+            <div class="audit-log-list">
+                @foreach (var e in Model)
+                {
+                    <div class="audit-log-row">
+                        <span class="audit-log-time mono">[@e.Timestamp.ToLocalTime().ToString("dd.MM HH:mm:ss")]</span>
+                        <span class="audit-log-action-badge audit-action-@e.Action.ToLower()">@e.Action</span>
+                        <span class="audit-log-desc">@e.Description</span>
+                        <span class="audit-log-role mono">@e.ActorRole</span>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .audit-log-card { max-width: 1100px; }
+    .audit-log-list { display: flex; flex-direction: column; }
+    .audit-log-row {
+        display: flex; align-items: center; gap: .9rem;
+        padding: .7rem 1.1rem;
+        border-bottom: 1px solid var(--border);
+        font-size: .84rem;
+    }
+    .audit-log-row:last-child { border-bottom: none; }
+    [data-theme="dark"] .audit-log-row:hover { background: rgba(139,92,246,.06); }
+    .audit-log-time { color: var(--muted); flex-shrink: 0; font-size: .8rem; }
+    .audit-log-desc { color: var(--text); flex: 1; }
+    .audit-log-role { color: var(--muted); flex-shrink: 0; font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; }
+    .audit-log-action-badge {
+        flex-shrink: 0; font-size: .7rem; font-weight: 600; padding: .18rem .55rem;
+        border-radius: 999px; font-family: "JetBrains Mono", monospace;
+        background: rgba(139,92,246,.14); color: var(--neon-violet, var(--primary));
+    }
+    .audit-action-rolechanged  { background: rgba(245,158,11,.16); color: #f59e0b; }
+    .audit-action-userdeleted  { background: rgba(220,38,38,.14); color: #ef4444; }
+    .audit-action-usercreated  { background: rgba(16,185,129,.14); color: #10b981; }
+</style>

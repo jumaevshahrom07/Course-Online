@@ -1,0 +1,300 @@
+@page
+@model RazorApp.Pages.Enrollments.Index
+@using Domain.Enums
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Enrollments";
+    ViewData["ActivePage"] = "Enrollments";
+}
+
+<style>
+    .stat-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 28px; }
+    .mini-stat {
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 16px; padding: 20px;
+        display: flex; align-items: center; gap: 16px;
+        position: relative; overflow: hidden;
+        transition: transform .25s, box-shadow .25s, border-color .25s;
+        cursor: default;
+    }
+    .mini-stat::before { content:''; position:absolute; inset:0; opacity:0; transition:opacity .3s; }
+    .mini-stat::after  { content:''; position:absolute; bottom:0; left:10%; right:10%; height:2px; border-radius:2px; opacity:0; transition:opacity .3s; }
+    .mini-stat:hover { transform:translateY(-3px); }
+    .mini-stat:hover::before { opacity:1; }
+    .mini-stat:hover::after  { opacity:1; }
+
+    .s-all::before   { background:linear-gradient(135deg,rgba(99,102,241,.08),transparent); }
+    .s-act::before   { background:linear-gradient(135deg,rgba(16,185,129,.08),transparent); }
+    .s-comp::before  { background:linear-gradient(135deg,rgba(139,92,246,.08),transparent); }
+    .s-canc::before  { background:linear-gradient(135deg,rgba(244,63,94,.08),transparent); }
+    .s-all:hover  { border-color:rgba(99,102,241,.5);  box-shadow:0 8px 32px rgba(99,102,241,.15); }
+    .s-act:hover  { border-color:rgba(16,185,129,.5);  box-shadow:0 8px 32px rgba(16,185,129,.15); }
+    .s-comp:hover { border-color:rgba(139,92,246,.5);  box-shadow:0 8px 32px rgba(139,92,246,.15); }
+    .s-canc:hover { border-color:rgba(244,63,94,.5);   box-shadow:0 8px 32px rgba(244,63,94,.15); }
+    .s-all::after  { background:linear-gradient(90deg,transparent,#6366f1,transparent); }
+    .s-act::after  { background:linear-gradient(90deg,transparent,#10b981,transparent); }
+    .s-comp::after { background:linear-gradient(90deg,transparent,#8b5cf6,transparent); }
+    .s-canc::after { background:linear-gradient(90deg,transparent,#f43f5e,transparent); }
+
+    .mini-icon { width:52px; height:52px; border-radius:14px; display:grid; place-items:center; font-size:22px; flex-shrink:0; transition:transform .3s; }
+    .mini-stat:hover .mini-icon { transform:scale(1.15) rotate(-5deg); }
+    .mi-all  { background:rgba(99,102,241,.15);  box-shadow:0 0 0 1px rgba(99,102,241,.2); }
+    .mi-act  { background:rgba(16,185,129,.15);  box-shadow:0 0 0 1px rgba(16,185,129,.2); }
+    .mi-comp { background:rgba(139,92,246,.15);  box-shadow:0 0 0 1px rgba(139,92,246,.2); }
+    .mi-canc { background:rgba(244,63,94,.15);   box-shadow:0 0 0 1px rgba(244,63,94,.2); }
+
+    .mini-info { display:flex; flex-direction:column; gap:3px; }
+    .mini-label { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-2); font-weight:700; }
+    .mini-val { font-size:28px; font-weight:900; color:var(--text-1); letter-spacing:-1px; line-height:1; transition:transform .2s; }
+    .mini-stat:hover .mini-val { transform:scale(1.05); }
+
+    .table-card { background:var(--surface); border:1px solid var(--border); border-radius:20px; overflow:hidden; box-shadow:0 4px 24px rgba(0,0,0,.2); }
+    .table-toolbar { display:flex; align-items:center; justify-content:space-between; padding:20px 28px; border-bottom:1px solid var(--border); gap:16px; }
+    .toolbar-left { display:flex; align-items:center; gap:12px; }
+    .toolbar-title { font-size:15px; font-weight:800; color:var(--text-1); }
+    .toolbar-count { font-size:11px; font-weight:700; padding:4px 10px; background:var(--indigo-dim); color:var(--indigo-light); border-radius:20px; border:1px solid rgba(99,102,241,.2); }
+    .search-wrap { position:relative; width:300px; }
+    .search-icon { position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--text-3); font-size:13px; pointer-events:none; }
+    .search-input { width:100%; padding:10px 14px 10px 38px; background:var(--surface-2); border:1px solid var(--border); border-radius:12px; color:var(--text-1); font-size:13px; font-family:inherit; outline:none; transition:border-color .2s,box-shadow .2s; }
+    .search-input:focus { border-color:var(--indigo); box-shadow:0 0 0 3px rgba(99,102,241,.15); }
+    .search-input::placeholder { color:var(--text-3); }
+
+    .enroll-table { width:100%; border-collapse:collapse; }
+    .enroll-table thead tr { background:var(--surface-2); border-bottom:1px solid var(--border); }
+    .enroll-table th { padding:12px 22px; text-align:left; font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:1px; color:var(--text-3); }
+    .enroll-table tbody tr { border-bottom:1px solid var(--border); transition:background .15s; }
+    .enroll-table tbody tr:last-child { border-bottom:none; }
+    .enroll-table tbody tr:hover { background:linear-gradient(90deg,rgba(99,102,241,.04),rgba(139,92,246,.03),transparent); }
+    .enroll-table td { padding:15px 22px; vertical-align:middle; }
+    .enroll-table tbody tr td:first-child { border-left:3px solid transparent; transition:border-color .2s; }
+    .enroll-table tbody tr:hover td:first-child { border-left-color:#6366f1; }
+
+    .student-cell { display:flex; align-items:center; gap:12px; }
+    .student-avatar { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; font-size:14px; font-weight:800; color:white; flex-shrink:0; transition:transform .25s,border-radius .25s; box-shadow:0 4px 12px rgba(0,0,0,.3); }
+    .enroll-table tbody tr:hover .student-avatar { transform:scale(1.1) rotate(-3deg); border-radius:50%; }
+    .student-name { font-size:14px; font-weight:700; color:var(--text-1); }
+    .course-name { font-size:13px; color:var(--text-2); }
+
+    .progress-wrap { display:flex; align-items:center; gap:10px; }
+    .progress-bar { flex:1; height:6px; background:var(--surface-2); border-radius:3px; overflow:hidden; max-width:120px; }
+    .progress-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,var(--indigo),var(--violet)); transition:width .6s ease; }
+    .progress-pct { font-size:12px; color:var(--text-2); min-width:34px; font-weight:600; }
+
+    .enroll-date { font-size:12px; color:var(--text-2); }
+
+    .status-badge { display:inline-flex; align-items:center; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:700; }
+    .st-active    { background:rgba(16,185,129,.12); color:#34d399; border:1px solid rgba(16,185,129,.2); }
+    .st-completed { background:rgba(99,102,241,.12); color:#818cf8; border:1px solid rgba(99,102,241,.2); }
+    .st-cancelled { background:rgba(244,63,94,.12);  color:#f87171; border:1px solid rgba(244,63,94,.2); }
+
+    .empty-state { padding:70px 20px; text-align:center; }
+    .empty-icon { font-size:48px; margin-bottom:14px; }
+    .empty-title { font-size:17px; font-weight:700; color:var(--text-1); margin-bottom:7px; }
+    .empty-desc  { font-size:13px; color:var(--text-2); }
+
+    /* PAGINATION */
+    .pagination { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:24px; }
+    .page-btn { display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; font-size:13px; font-weight:700; text-decoration:none; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); transition:all .2s; }
+    .page-btn:hover { border-color:rgba(99,102,241,.4); color:var(--indigo-light); transform:translateY(-1px); }
+    .page-btn.active { background:var(--indigo); color:white; border-color:var(--indigo); box-shadow:0 4px 16px rgba(99,102,241,.4); }
+
+    /* DELETE MODAL */
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; z-index:1000; padding:20px; backdrop-filter:blur(6px); }
+    .modal-overlay.show { display:flex; }
+    .modal-box { background:var(--surface); border:1px solid rgba(255,255,255,.1); border-radius:20px; width:100%; max-width:380px; box-shadow:0 30px 80px rgba(0,0,0,.6); overflow:hidden; animation:modalIn .22s cubic-bezier(.34,1.56,.64,1); }
+    @@keyframes modalIn { from{opacity:0;transform:translateY(-20px) scale(.95)} to{opacity:1;transform:translateY(0) scale(1)} }
+    .modal-header { display:flex; align-items:center; justify-content:space-between; padding:22px 26px; border-bottom:1px solid var(--border); }
+    .modal-title { font-size:17px; font-weight:800; color:var(--text-1); }
+    .modal-close { width:32px; height:32px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); cursor:pointer; font-size:14px; display:grid; place-items:center; transition:all .2s; }
+    .modal-close:hover { transform:rotate(90deg); color:var(--text-1); }
+    .modal-body { padding:24px 26px; }
+    .modal-footer { display:flex; justify-content:flex-end; gap:10px; padding:18px 26px; border-top:1px solid var(--border); }
+    .modal-icon-danger { width:56px; height:56px; border-radius:50%; background:rgba(244,63,94,.12); color:var(--rose); display:grid; place-items:center; font-size:24px; margin:0 auto 16px; box-shadow:0 0 0 8px rgba(244,63,94,.06); animation:dangerPulse 2s ease-in-out infinite; }
+    @@keyframes dangerPulse { 0%,100%{box-shadow:0 0 0 8px rgba(244,63,94,.06)} 50%{box-shadow:0 0 0 14px rgba(244,63,94,.02)} }
+    .modal-confirm-text { text-align:center; color:var(--text-2); font-size:14px; line-height:1.6; }
+    .modal-confirm-text b { color:var(--text-1); }
+    .modal-alert { display:none; padding:11px 15px; border-radius:10px; background:rgba(244,63,94,.1); border:1px solid rgba(244,63,94,.25); color:var(--rose); font-size:13px; margin-top:12px; }
+    .modal-alert.show { display:block; }
+</style>
+
+<div class="page-header">
+    <div>
+        <div class="page-eyebrow">Management</div>
+        <h1 class="page-title">Enrollments</h1>
+        <p class="page-desc">Student enrollments across all courses</p>
+    </div>
+</div>
+
+@{
+    var totalCount = Model.TotalCount;
+    var activeCount = Model.Enrollments.Count(e => e.Status == EnrollmentStatus.Active);
+    var completedCount = Model.Enrollments.Count(e => e.Status == EnrollmentStatus.Completed);
+    var cancelledCount = Model.Enrollments.Count(e => e.Status == EnrollmentStatus.Cancelled);
+}
+
+<div class="stat-row">
+    <div class="mini-stat s-all">
+        <div class="mini-icon mi-all">◈</div>
+        <div class="mini-info"><span class="mini-label">Total</span><span class="mini-val">@totalCount</span></div>
+    </div>
+    <div class="mini-stat s-act">
+        <div class="mini-icon mi-act">✓</div>
+        <div class="mini-info"><span class="mini-label">Active</span><span class="mini-val">@activeCount</span></div>
+    </div>
+    <div class="mini-stat s-comp">
+        <div class="mini-icon mi-comp">◈</div>
+        <div class="mini-info"><span class="mini-label">Completed</span><span class="mini-val">@completedCount</span></div>
+    </div>
+    <div class="mini-stat s-canc">
+        <div class="mini-icon mi-canc">✕</div>
+        <div class="mini-info"><span class="mini-label">Cancelled</span><span class="mini-val">@cancelledCount</span></div>
+    </div>
+</div>
+
+<div class="table-card">
+    <div class="table-toolbar">
+        <div class="toolbar-left">
+            <span class="toolbar-title">All Enrollments</span>
+            <span class="toolbar-count" id="count-badge">@totalCount total</span>
+        </div>
+        <div class="search-wrap">
+            <span class="search-icon">⌕</span>
+            <input id="search" class="search-input" placeholder="Search student, course…" autocomplete="off" />
+        </div>
+    </div>
+
+    <table class="enroll-table">
+        <thead>
+            <tr><th>Student</th><th>Course</th><th>Status</th><th>Progress</th><th>Date</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="enroll-tbody">
+        @{
+            var grads = new[]{ "linear-gradient(135deg,#6366f1,#8b5cf6)","linear-gradient(135deg,#06b6d4,#3b82f6)","linear-gradient(135deg,#10b981,#06b6d4)","linear-gradient(135deg,#f59e0b,#ef4444)","linear-gradient(135deg,#ec4899,#8b5cf6)" };
+            int gi = 0;
+        }
+        @foreach (var e in Model.Enrollments)
+        {
+            var words = (e.StudentName ?? "?").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var ini = words.Length >= 2 ? $"{words[0][0]}{words[1][0]}".ToUpper() : words[0].Substring(0,Math.Min(2,words[0].Length)).ToUpper();
+            var stCls = e.Status switch { EnrollmentStatus.Active => "st-active", EnrollmentStatus.Completed => "st-completed", _ => "st-cancelled" };
+            <tr class="enroll-row" data-id="@e.Id">
+                <td>
+                    <div class="student-cell">
+                        <div class="student-avatar" style="background:@grads[gi++ % grads.Length]">@ini</div>
+                        <span class="student-name">@e.StudentName</span>
+                    </div>
+                </td>
+                <td><span class="course-name">@e.CourseTitle</span></td>
+                <td><span class="status-badge @stCls">@e.Status</span></td>
+                <td>
+                    <div class="progress-wrap">
+                        <div class="progress-bar"><div class="progress-fill" style="width:@(e.ProgressPercent)%"></div></div>
+                        <span class="progress-pct">@(e.ProgressPercent)%</span>
+                    </div>
+                </td>
+                <td><span class="enroll-date">@e.EnrolledAt.ToString("dd MMM yyyy")</span></td>
+                <td>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="openDeleteModal('@e.Id', '@e.StudentName')">⌫ Delete</button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+
+    @if (!Model.Enrollments.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon">◈</div>
+            <div class="empty-title">No enrollments yet</div>
+            <div class="empty-desc">Student enrollments will appear here</div>
+        </div>
+    }
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <div class="pagination">
+        @for (int p = 1; p <= Model.TotalPages; p++)
+        {
+            <a asp-page="./Index" asp-route-page="@p" class="page-btn @(p == Model.CurrentPage ? "active" : "")">@p</a>
+        }
+    </div>
+}
+
+<!-- DELETE MODAL -->
+<div class="modal-overlay" id="deleteOverlay">
+    <div class="modal-box">
+        <div class="modal-header">
+            <span class="modal-title">Delete Enrollment</span>
+            <button type="button" class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-icon-danger">⌫</div>
+            <p class="modal-confirm-text">Are you sure you want to delete enrollment of <b id="delName"></b>? This cannot be undone.</p>
+            <div class="modal-alert" id="delError"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDelBtn">Delete</button>
+        </div>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+@section Scripts {
+<script>
+    // Search
+    const searchEl = document.getElementById('search');
+    const rows = document.querySelectorAll('.enroll-row');
+    const badge = document.getElementById('count-badge');
+    const total = rows.length;
+    searchEl.addEventListener('input', () => {
+        const q = searchEl.value.toLowerCase().trim();
+        let v = 0;
+        rows.forEach(r => { const m = !q || r.textContent.toLowerCase().includes(q); r.style.display = m?'':'none'; if(m)v++; });
+        badge.textContent = q ? `${v} of ${total}` : `${total} total`;
+    });
+
+    // Delete modal
+    const overlay = document.getElementById('deleteOverlay');
+    const delError = document.getElementById('delError');
+    const confirmBtn = document.getElementById('confirmDelBtn');
+    let pendingId = null;
+
+    function openDeleteModal(id, name) {
+        pendingId = id;
+        document.getElementById('delName').textContent = name;
+        delError.textContent = ''; delError.classList.remove('show');
+        overlay.classList.add('show');
+    }
+    function closeModal() { overlay.classList.remove('show'); pendingId = null; }
+    overlay.addEventListener('click', e => { if(e.target===overlay) closeModal(); });
+
+    confirmBtn.addEventListener('click', async () => {
+        if (!pendingId) return;
+        confirmBtn.disabled = true; confirmBtn.textContent = 'Deleting…';
+        const fd = new FormData();
+        fd.append('id', pendingId);
+        fd.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+        try {
+            const res = await fetch('?handler=Delete', { method:'POST', body:fd });
+            const data = await res.json();
+            if (data.success) {
+                const row = document.querySelector(`.enroll-row[data-id="${pendingId}"]`);
+                if(row){ row.style.transition='opacity .3s'; row.style.opacity='0'; setTimeout(()=>row.remove(),300); }
+                closeModal();
+                window.showToast?.('Enrollment deleted','success');
+            } else {
+                delError.textContent = data.error || 'Delete failed.';
+                delError.classList.add('show');
+            }
+        } catch {
+            delError.textContent = 'Network error.';
+            delError.classList.add('show');
+        } finally {
+            confirmBtn.disabled = false; confirmBtn.textContent = 'Delete';
+        }
+    });
+</script>
+}

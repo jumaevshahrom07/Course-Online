@@ -1,0 +1,105 @@
+@model string
+@{
+    var role = Model ?? "Student";
+    var (title, subtitle, icon) = role switch
+    {
+        "Admin"      => ("Admin AI Assistant", "Stats, moderation, announcements", "bi-shield-fill-check"),
+        "Instructor" => ("Course AI Assistant", "Titles, curriculum, lesson ideas", "bi-easel2-fill"),
+        _            => ("Study AI Assistant", "Explanations, study plans, picks", "bi-mortarboard-fill")
+    };
+}
+
+<button type="button" class="ai-fab" id="aiFab" title="@title">
+    <i class="bi bi-stars"></i>
+</button>
+
+<div class="ai-panel" id="aiPanel">
+    <div class="ai-panel-header">
+        <div class="ai-panel-header-icon"><i class="bi @icon"></i></div>
+        <div class="flex-grow-1 min-w-0">
+            <div class="ai-panel-title">@title</div>
+            <div class="ai-panel-subtitle">@subtitle</div>
+        </div>
+        <button type="button" class="ai-panel-close" id="aiPanelClose"><i class="bi bi-x-lg"></i></button>
+    </div>
+
+    <div class="ai-panel-body" id="aiMessages">
+        <div class="ai-msg ai-msg-bot">
+            Hi! I'm your @title.ToLower(). Ask me anything — I'm here to help.
+        </div>
+    </div>
+
+    <div class="ai-panel-typing d-none" id="aiTyping">
+        <span></span><span></span><span></span>
+    </div>
+
+    <form class="ai-panel-input" id="aiForm">
+        <input type="text" id="aiInput" placeholder="Type a message…" autocomplete="off" />
+        <button type="submit" id="aiSend"><i class="bi bi-send-fill"></i></button>
+    </form>
+</div>
+
+<script>
+(function () {
+    const fab       = document.getElementById('aiFab');
+    const panel     = document.getElementById('aiPanel');
+    const closeBtn  = document.getElementById('aiPanelClose');
+    const form      = document.getElementById('aiForm');
+    const input     = document.getElementById('aiInput');
+    const messages  = document.getElementById('aiMessages');
+    const typing    = document.getElementById('aiTyping');
+
+    let history = [];
+    let busy = false;
+
+    function open()  { panel.classList.add('open'); fab.classList.add('d-none'); input.focus(); }
+    function close() { panel.classList.remove('open'); fab.classList.remove('d-none'); }
+
+    fab.addEventListener('click', open);
+    closeBtn.addEventListener('click', close);
+
+    function addMessage(role, text) {
+        const div = document.createElement('div');
+        div.className = 'ai-msg ' + (role === 'user' ? 'ai-msg-user' : 'ai-msg-bot');
+        div.textContent = text;
+        messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text || busy) return;
+
+        addMessage('user', text);
+        history.push({ role: 'user', content: text });
+        input.value = '';
+        busy = true;
+        typing.classList.remove('d-none');
+        messages.scrollTop = messages.scrollHeight;
+
+        try {
+            const res = await fetch('/Ai/Chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text, history: history.slice(-12) })
+            });
+            const data = await res.json();
+
+            typing.classList.add('d-none');
+
+            if (!res.ok) {
+                addMessage('bot', data.error || 'Something went wrong. Please try again.');
+            } else {
+                addMessage('bot', data.reply || '...');
+                history.push({ role: 'assistant', content: data.reply || '' });
+            }
+        } catch (err) {
+            typing.classList.add('d-none');
+            addMessage('bot', 'Could not reach the assistant. Check your connection and try again.');
+        } finally {
+            busy = false;
+        }
+    });
+})();
+</script>

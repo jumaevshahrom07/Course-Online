@@ -1,0 +1,105 @@
+@using BlazorApp.Services
+@inject BlazorAuthState AuthState
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<aside class="bz-sidebar">
+    <div class="bz-brand">
+        <span class="bz-brand-icon"><i class="bi bi-mortarboard-fill"></i></span>
+        <span class="brand-word">Online Courses</span>
+    </div>
+
+    <div class="bz-role-badge" style="background:@RoleBadgeBg;color:@RoleColor;">
+        <i class="bi bi-stars"></i> @RoleLabel
+    </div>
+
+    <nav class="bz-nav">
+        @if (AuthState.Role == "SuperAdmin")
+        {
+            <a class="@LinkClass("/owner-console")" href="/owner-console">
+                <i class="bi bi-speedometer2"></i> Owner Console
+            </a>
+        }
+        @if (AuthState.Role is "SuperAdmin" or "Admin" or "Instructor")
+        {
+            <a class="@LinkClass("/courses")" href="/courses">
+                <i class="bi bi-collection-play-fill"></i> Courses
+            </a>
+            <a class="@LinkClass("/instructor")" href="/instructor">
+                <i class="bi bi-easel2-fill"></i> Instructor Hub
+            </a>
+        }
+        @if (AuthState.Role is "SuperAdmin" or "Admin")
+        {
+            <a class="@LinkClass("/users")" href="/users">
+                <i class="bi bi-people-fill"></i> Users
+            </a>
+            <a class="@LinkClass("/leaderboard")" href="/leaderboard">
+                <i class="bi bi-trophy"></i> Top Students
+            </a>
+        }
+        @if (AuthState.Role == "Moderator")
+        {
+            <a class="@LinkClass("/moderation")" href="/moderation">
+                <i class="bi bi-flag-fill"></i> Moderation Queue
+            </a>
+        }
+        @if (AuthState.Role == "Student")
+        {
+            <a class="@LinkClass("/my-learning")" href="/my-learning">
+                <i class="bi bi-mortarboard"></i> My Learning
+            </a>
+        }
+    </nav>
+
+    <div style="padding:0 .6rem;">
+        <a class="@LinkClass("/settings")" href="/settings">
+            <i class="bi bi-gear-fill"></i> Settings
+        </a>
+    </div>
+
+    <div class="bz-sidebar-footer">
+        <button class="bz-logout-btn" @onclick="Logout">
+            <i class="bi bi-box-arrow-right"></i> Logout
+        </button>
+    </div>
+</aside>
+
+@code {
+    private string RoleLabel => AuthState.Role switch
+    {
+        "SuperAdmin" => "Owner Console",
+        "Admin" => "Admin Panel",
+        "Moderator" => "Moderation Queue",
+        "Instructor" => "Instructor Hub",
+        _ => "Student Space"
+    };
+
+    private string RoleColor => AuthState.Role switch
+    {
+        "SuperAdmin" => "#f59e0b",
+        "Moderator" => "#10b981",
+        "Instructor" => "#22d3ee",
+        "Student" => "#ec4899",
+        _ => "#8b5cf6"
+    };
+
+    private string RoleBadgeBg => AuthState.Role switch
+    {
+        "SuperAdmin" => "rgba(245,158,11,.16)",
+        "Moderator" => "rgba(16,185,129,.14)",
+        "Instructor" => "rgba(34,211,238,.14)",
+        "Student" => "rgba(236,72,153,.14)",
+        _ => "rgba(139,92,246,.14)"
+    };
+
+    private string LinkClass(string href) =>
+        Nav.Uri.EndsWith(href, StringComparison.OrdinalIgnoreCase) ? "bz-link active" : "bz-link";
+
+    private async Task Logout()
+    {
+        await JS.InvokeVoidAsync("ocAuth.clear");
+        AuthState.SignOut();
+        Nav.NavigateTo("/login", forceLoad: true);
+    }
+}

@@ -1,0 +1,12 @@
+@{
+    Layout = "_Layout";
+}
+
+<div class="auth-wrapper" data-bs-theme="light">
+    <div class="auth-card text-center">
+        <div class="auth-icon bg-soft-danger"><i class="bi bi-shield-lock-fill"></i></div>
+        <h3>Доступ запрещён</h3>
+        <p class="text-muted">У вашей учётной записи нет прав администратора для доступа к этой панели.</p>
+        <a class="btn btn-primary mt-2" asp-controller="Account" asp-action="Login">Вернуться ко входу</a>
+    </div>
+</div>

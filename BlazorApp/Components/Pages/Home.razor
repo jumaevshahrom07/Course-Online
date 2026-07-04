@@ -1,0 +1,26 @@
+@page "/"
+@rendermode InteractiveServer
+@using BlazorApp.Services
+@inject BlazorAuthState AuthState
+@inject NavigationManager Nav
+
+@code {
+    protected override void OnInitialized()
+    {
+        if (!AuthState.IsAuthenticated)
+        {
+            Nav.NavigateTo("/login");
+            return;
+        }
+
+        var landing = AuthState.Role switch
+        {
+            "SuperAdmin" => "/owner-console",
+            "Admin" or "Instructor" => "/instructor",
+            "Moderator" => "/moderation",
+            _ => "/my-learning"
+        };
+        Nav.NavigateTo(landing);
+    }
+}
+

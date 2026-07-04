@@ -1,0 +1,108 @@
+@{
+    var active = ViewData["ActiveMenu"] as string;
+    var role = Context.Session.GetString("Role") ?? "Student";
+
+    string Cls(string name) => active == name ? "sidebar-link active" : "sidebar-link";
+
+    var roleLabel = role switch
+    {
+        "SuperAdmin" => "Owner Console",
+        "Admin" => "Admin Panel",
+        "Moderator" => "Moderation Queue",
+        "Instructor" => "Instructor Hub",
+        _ => "Student Space"
+    };
+}
+<div class="sidebar-brand">
+    <i class="bi bi-mortarboard-fill"></i>
+    <span>Online Courses</span>
+</div>
+<div class="sidebar-role-badge sidebar-role-@role.ToLower()">
+    <i class="bi bi-stars"></i> <span>@roleLabel</span>
+</div>
+
+<nav class="sidebar-nav">
+<a class="@Cls("Broadcasts")" asp-controller="Broadcasts" asp-action="Index">
+    <i class="bi bi-megaphone-fill"></i> Announcements
+</a>
+@if (role == "Moderator")
+{
+    <a class="@Cls("Reviews")" asp-controller="Reviews" asp-action="Index">
+        <i class="bi bi-star-fill"></i> Reviews
+    </a>
+    <a class="@Cls("Categories")" asp-controller="Categories" asp-action="Index">
+        <i class="bi bi-tags-fill"></i> Categories
+    </a>
+    <a class="@Cls("Settings")" asp-controller="Settings" asp-action="Index">
+        <i class="bi bi-gear-fill"></i> Settings
+    </a>
+}
+else if (role == "SuperAdmin" || role == "Admin")
+{
+    <a class="@Cls("Dashboard")" asp-controller="Dashboard" asp-action="Index">
+        <i class="bi bi-speedometer2"></i> Dashboard
+    </a>
+    <a class="@Cls("Categories")" asp-controller="Categories" asp-action="Index">
+        <i class="bi bi-tags-fill"></i> Categories
+    </a>
+    <a class="@Cls("Courses")" asp-controller="Courses" asp-action="Index">
+        <i class="bi bi-collection-play-fill"></i> Courses
+    </a>
+    <a class="@Cls("Lessons")" asp-controller="Lessons" asp-action="Index">
+        <i class="bi bi-journal-text"></i> Lessons
+    </a>
+    <a class="@Cls("Users")" asp-controller="Users" asp-action="Index">
+        <i class="bi bi-people-fill"></i> Users
+    </a>
+    <a class="@Cls("Enrollments")" asp-controller="Enrollments" asp-action="Index">
+        <i class="bi bi-clipboard-check-fill"></i> Enrollments
+    </a>
+    <a class="@Cls("Reviews")" asp-controller="Reviews" asp-action="Index">
+        <i class="bi bi-star-fill"></i> Reviews
+    </a>
+    <a class="@Cls("AuditLog")" asp-controller="AuditLog" asp-action="Index">
+        <i class="bi bi-clock-history"></i> Audit Log
+    </a>
+    <a class="@Cls("Leaderboard")" asp-controller="Leaderboard" asp-action="Platform">
+        <i class="bi bi-trophy"></i> Top Students
+    </a>
+    @if (role == "SuperAdmin")
+    {
+        <a class="@Cls("FeatureFlags")" asp-controller="FeatureFlags" asp-action="Index">
+            <i class="bi bi-toggles"></i> Feature Flags
+        </a>
+    }
+    <a class="@Cls("Settings")" asp-controller="Settings" asp-action="Index">
+        <i class="bi bi-gear-fill"></i> Settings
+    </a>
+}
+else if (role == "Instructor")
+{
+    <a class="@Cls("InstructorHome")" asp-controller="Instructor" asp-action="Index">
+        <i class="bi bi-speedometer2"></i> My Dashboard
+    </a>
+    <a class="@Cls("InstructorHome")" asp-controller="Instructor" asp-action="CreateCourse">
+        <i class="bi bi-plus-circle-fill"></i> New Course
+    </a>
+    <a class="@Cls("Settings")" asp-controller="Settings" asp-action="Index">
+        <i class="bi bi-gear-fill"></i> Settings
+    </a>
+}
+else
+{
+    <a class="@Cls("StudentHome")" asp-controller="Student" asp-action="Index">
+        <i class="bi bi-speedometer2"></i> My Learning
+    </a>
+    <a class="@Cls("Settings")" asp-controller="Settings" asp-action="Index">
+        <i class="bi bi-gear-fill"></i> Settings
+    </a>
+}
+</nav>
+
+<div class="sidebar-footer">
+    <form asp-controller="Account" asp-action="Logout" method="post">
+        <button type="submit" class="sidebar-link border-0 bg-transparent w-100 text-start">
+            <i class="bi bi-box-arrow-right"></i> Logout
+        </button>
+    </form>
+</div>

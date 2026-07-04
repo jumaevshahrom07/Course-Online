@@ -1,0 +1,139 @@
+@model MvcApp.Models.Instructor.InstructorDashboardViewModel
+@using MvcApp.Models.Course
+@using MvcApp.Models.Common
+
+<div class="page-header">
+    <h1>@ViewData["Title"]</h1>
+    <p>@ViewData["PageDescription"]</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card-neon">
+            <div class="stat-icon"><i class="bi bi-collection-play-fill"></i></div>
+            <div>
+                <div class="stat-value">@Model.TotalCourses</div>
+                <div class="stat-label">My Courses</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card-neon">
+            <div class="stat-icon"><i class="bi bi-eye-fill"></i></div>
+            <div>
+                <div class="stat-value">@Model.PublishedCourses</div>
+                <div class="stat-label">Published</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card-neon">
+            <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+            <div>
+                <div class="stat-value">@Model.TotalStudents</div>
+                <div class="stat-label">Students Enrolled</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card-neon">
+            <div class="stat-icon"><i class="bi bi-star-fill"></i></div>
+            <div>
+                <div class="stat-value">@(Model.AverageRating > 0 ? Model.AverageRating.ToString("0.0") : "—")</div>
+                <div class="stat-label">Average Rating</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-collection-play-fill"></i> My Courses</span>
+        <a asp-action="CreateCourse" class="btn btn-neon btn-sm">
+            <i class="bi bi-plus-circle"></i> New Course
+        </a>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.MyCourses.Count == 0)
+        {
+            <div class="empty-state-neon">
+                <i class="bi bi-easel2 gradient-text"></i>
+                <p class="mb-2">You haven't created any courses yet.</p>
+                <a asp-action="CreateCourse" class="btn btn-neon btn-sm">
+                    <i class="bi bi-plus-circle"></i> Create your first course
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Course</th>
+                            <th>Category</th>
+                            <th>Level</th>
+                            <th>Price</th>
+                            <th>Students</th>
+                            <th>Rating</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var c in Model.MyCourses)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@c.Title</td>
+                            <td>@c.CategoryName</td>
+                            <td><span class="badge badge-level-@c.Level.ToString().ToLower()">@c.Level</span></td>
+                            <td>$@c.Price.ToString("0.00")</td>
+                            <td>@c.EnrollmentCount</td>
+                            <td>
+                                @if (c.AverageRating > 0)
+                                {
+                                    <span class="rating-stars"><i class="bi bi-star-fill"></i> @c.AverageRating.ToString("0.0")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td>
+                                @if (c.Status == CourseStatus.Published)
+                                {
+                                    <span class="badge status-pill status-pill-published">Published</span>
+                                }
+                                else
+                                {
+                                    <span class="badge status-pill status-pill-draft">Draft</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-secondary" asp-controller="Assignments" asp-action="Index" asp-route-courseId="@c.Id" title="Assignments">
+                                    <i class="bi bi-clipboard-check"></i>
+                                </a>
+                                <a class="btn btn-sm btn-outline-secondary" asp-controller="Schedule" asp-action="Index" asp-route-courseId="@c.Id" title="Schedule">
+                                    <i class="bi bi-calendar-week"></i>
+                                </a>
+                                <a class="btn btn-sm btn-outline-secondary" asp-controller="Leaderboard" asp-action="Index" asp-route-courseId="@c.Id" title="Top Students">
+                                    <i class="bi bi-trophy"></i>
+                                </a>
+                                @if (c.Status != CourseStatus.Published)
+                                {
+                                    <form asp-action="Publish" asp-route-id="@c.Id" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-megaphone"></i> Publish
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

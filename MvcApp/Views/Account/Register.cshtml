@@ -1,0 +1,137 @@
+@model MvcApp.Models.Account.RegisterViewModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Create Account";
+}
+
+<div class="auth-wrapper" data-bs-theme="dark">
+    <div class="auth-bg-grid"></div>
+
+    <div class="auth-card">
+        <div class="auth-icon"><i class="bi bi-person-plus-fill"></i></div>
+        <h3 class="text-center mb-1">Create your account</h3>
+        <p class="text-center text-muted mb-4" style="font-size:.88rem;">
+            Choose how you want to use the platform, then sign up
+        </p>
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" style="font-size:.86rem;"></div>
+
+        <form asp-controller="Account" asp-action="Register" method="post" id="registerForm">
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label class="form-label">I want to join as</label>
+                <div class="role-select">
+                    <label class="role-card @(Model.Role != "Instructor" ? "active" : "")" data-role-card="Student">
+                        <input type="radio" name="RoleRadio" value="Student" @(Model.Role != "Instructor" ? "checked" : "") />
+                        <i class="bi bi-backpack4-fill"></i>
+                        <div class="role-card-title">Student</div>
+                        <div class="role-card-sub">Learn &amp; track progress</div>
+                    </label>
+                    <label class="role-card @(Model.Role == "Instructor" ? "active" : "")" data-role-card="Instructor">
+                        <input type="radio" name="RoleRadio" value="Instructor" @(Model.Role == "Instructor" ? "checked" : "") />
+                        <i class="bi bi-easel2-fill"></i>
+                        <div class="role-card-title">Instructor</div>
+                        <div class="role-card-sub">Create &amp; publish courses</div>
+                    </label>
+                </div>
+                <input type="hidden" asp-for="Role" id="roleHiddenInput" />
+                <div class="form-text" style="font-size:.72rem;color:var(--muted);">
+                    Need an Admin account? Those are created from inside the Admin Panel by an existing administrator.
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label">Full Name</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                    <input asp-for="FullName" class="form-control" placeholder="John Doe" autocomplete="name" />
+                </div>
+                <span asp-validation-for="FullName" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label">Email</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                    <input asp-for="Email" class="form-control" placeholder="you@example.com" autocomplete="username" />
+                </div>
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label">Password</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                    <input asp-for="Password" class="form-control" placeholder="••••••••" autocomplete="new-password" id="reg-password" />
+                    <button type="button" class="btn toggle-pw" data-target="reg-password" tabindex="-1">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="ConfirmPassword" class="form-label">Confirm Password</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                    <input asp-for="ConfirmPassword" class="form-control" placeholder="••••••••" autocomplete="new-password" id="reg-confirm-password" />
+                    <button type="button" class="btn toggle-pw" data-target="reg-confirm-password" tabindex="-1">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2">
+                <i class="bi bi-person-check"></i> Create Account
+            </button>
+        </form>
+
+        <div class="text-center mt-3">
+            <span class="text-muted" style="font-size:.86rem;">Already have an account?</span>
+            <a asp-controller="Account" asp-action="Login"
+               class="text-decoration-none fw-semibold" style="font-size:.86rem;">
+                Sign in
+            </a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var cards = document.querySelectorAll('[data-role-card]');
+            var hidden = document.getElementById('roleHiddenInput');
+
+            function select(card) {
+                cards.forEach(function (c) { c.classList.remove('active'); });
+                card.classList.add('active');
+                card.querySelector('input[type=radio]').checked = true;
+                hidden.value = card.getAttribute('data-role-card');
+            }
+
+            cards.forEach(function (card) {
+                card.addEventListener('click', function () { select(card); });
+            });
+
+            var initiallyActive = document.querySelector('[data-role-card].active') || cards[0];
+            if (initiallyActive) hidden.value = initiallyActive.getAttribute('data-role-card');
+        })();
+
+        document.querySelectorAll('.toggle-pw').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var input = document.getElementById(btn.dataset.target);
+                var icon = btn.querySelector('i');
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    icon.className = 'bi bi-eye-slash';
+                } else {
+                    input.type = 'password';
+                    icon.className = 'bi bi-eye';
+                }
+            });
+        });
+    </script>
+}

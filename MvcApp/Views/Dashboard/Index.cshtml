@@ -1,0 +1,180 @@
+@model MvcApp.Models.Dashboard.DashboardViewModel
+@{
+    var s = Model.Summary;
+    var fullName = Context.Session.GetString("FullName") ?? "there";
+    var firstName = fullName.Split(' ').FirstOrDefault() ?? fullName;
+}
+
+<div class="welcome-banner">
+    <i class="bi bi-graph-up-arrow welcome-banner-icon"></i>
+    <h1>Welcome back, @firstName 👋</h1>
+    <p>@ViewData["PageDescription"]</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-primary"><i class="bi bi-collection-play-fill"></i></div>
+            <div>
+                <div class="stat-value">@s.TotalCourses</div>
+                <div class="stat-label">Total Courses</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-success"><i class="bi bi-eye-fill"></i></div>
+            <div>
+                <div class="stat-value">@s.PublishedCourses</div>
+                <div class="stat-label">Published Courses</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-info"><i class="bi bi-mortarboard-fill"></i></div>
+            <div>
+                <div class="stat-value">@s.TotalStudents</div>
+                <div class="stat-label">Total Students</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-warning"><i class="bi bi-person-workspace"></i></div>
+            <div>
+                <div class="stat-value">@s.TotalInstructors</div>
+                <div class="stat-label">Total Instructors</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-primary"><i class="bi bi-clipboard-check-fill"></i></div>
+            <div>
+                <div class="stat-value">@s.TotalEnrollments</div>
+                <div class="stat-label">Total Enrollments</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-success"><i class="bi bi-play-circle-fill"></i></div>
+            <div>
+                <div class="stat-value">@s.ActiveEnrollments</div>
+                <div class="stat-label">Active Enrollments</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-info"><i class="bi bi-check-circle-fill"></i></div>
+            <div>
+                <div class="stat-value">@s.CompletedEnrollments</div>
+                <div class="stat-label">Completed Enrollments</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-warning"><i class="bi bi-star-fill"></i></div>
+            <div>
+                <div class="stat-value">@s.TotalReviews</div>
+                <div class="stat-label">Total Reviews</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-success"><i class="bi bi-cash-coin"></i></div>
+            <div>
+                <div class="stat-value">$@s.TotalRevenue.ToString("N2")</div>
+                <div class="stat-label">Total Revenue</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-soft-warning"><i class="bi bi-stars"></i></div>
+            <div>
+                <div class="stat-value">@s.AveragePlatformRating.ToString("N1") / 5</div>
+                <div class="stat-label">Average Rating</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-trophy-fill text-warning me-1"></i> Top Courses</div>
+            <div class="card-body p-0">
+                @if (!Model.TopCourses.Any())
+                {
+                    <div class="empty-state"><i class="bi bi-inbox"></i>No data yet</div>
+                }
+                else
+                {
+                    <table class="table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width:40px;"></th>
+                                <th>Course</th>
+                                <th>Instructor</th>
+                                <th>Enrollments</th>
+                                <th>Rating</th>
+                                <th>Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ var rank = 1; }
+                            @foreach (var c in Model.TopCourses)
+                            {
+                                <tr>
+                                    <td><span class="rank-num rank-@rank">@rank</span></td>
+                                    <td class="fw-semibold">@c.Title</td>
+                                    <td class="text-muted">@c.InstructorName</td>
+                                    <td>@c.EnrollmentCount</td>
+                                    <td><i class="bi bi-star-fill text-warning"></i> @c.AverageRating.ToString("N1")</td>
+                                    <td>$@c.Revenue.ToString("N2")</td>
+                                </tr>
+                                rank++;
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-pie-chart-fill text-primary me-1"></i> Revenue by Category</div>
+            <div class="card-body">
+                @if (!Model.RevenueByCategory.Any())
+                {
+                    <div class="empty-state"><i class="bi bi-inbox"></i>No data yet</div>
+                }
+                else
+                {
+                    var max = Model.RevenueByCategory.Max(c => c.TotalRevenue);
+                    foreach (var c in Model.RevenueByCategory)
+                    {
+                        var pct = max > 0 ? (double)(c.TotalRevenue / max) * 100 : 0;
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1" style="font-size:.85rem;">
+                                <span class="fw-semibold">@c.CategoryName</span>
+                                <span class="text-muted">$@c.TotalRevenue.ToString("N2")</span>
+                            </div>
+                            <div class="revenue-bar-track">
+                                <div class="revenue-bar-fill" style="width:@pct.ToString("F0")%"></div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,118 @@
+@model MvcApp.Models.Common.PagedResultViewModel<MvcApp.Models.Enrollment.EnrollmentDto>
+
+<div class="page-header">
+    <h1>@ViewData["Title"]</h1>
+    <p>@ViewData["PageDescription"]</p>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Search</label>
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Student or course..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">Any status</option>
+                    <option value="1" selected="@(ViewBag.StatusValue == 1)">Active</option>
+                    <option value="2" selected="@(ViewBag.StatusValue == 2)">Completed</option>
+                    <option value="3" selected="@(ViewBag.StatusValue == 3)">Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary flex-fill"><i class="bi bi-funnel"></i> Filter</button>
+                <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-x-lg"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (!Model.Items.Any())
+        {
+            <div class="empty-state"><i class="bi bi-clipboard-check"></i>No enrollments found</div>
+        }
+        else
+        {
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Course</th>
+                        <th>Progress</th>
+                        <th>Status</th>
+                        <th>Enrolled At</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@e.StudentName</td>
+                            <td>@e.CourseTitle</td>
+                            <td style="min-width:120px;">
+                                <div class="progress" style="height:8px;border-radius:6px;">
+                                    <div class="progress-bar bg-primary" style="width:@e.ProgressPercent%"></div>
+                                </div>
+                                <span class="text-muted small">@e.ProgressPercent%</span>
+                            </td>
+                            <td>
+                                @{
+                                    var badgeClass = e.Status == EnrollmentStatus.Completed ? "bg-soft-success"
+                                        : e.Status == EnrollmentStatus.Cancelled ? "bg-soft-danger" : "bg-soft-primary";
+                                }
+                                <span class="badge @badgeClass">@e.Status</span>
+                            </td>
+                            <td class="text-muted">@e.EnrolledAt.ToString("dd MMM yyyy")</td>
+                            <td class="text-end">
+                                <div class="dropdown d-inline">
+                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                        Status
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li>
+                                            <form asp-action="SetStatus" asp-route-id="@e.Id" asp-route-status="@((int)EnrollmentStatus.Active)" method="post">
+                                                <button type="submit" class="dropdown-item"><i class="bi bi-play-circle text-primary"></i> Set Active</button>
+                                            </form>
+                                        </li>
+                                        <li>
+                                            <form asp-action="SetStatus" asp-route-id="@e.Id" asp-route-status="@((int)EnrollmentStatus.Completed)" method="post">
+                                                <button type="submit" class="dropdown-item"><i class="bi bi-check-circle text-success"></i> Set Completed</button>
+                                            </form>
+                                        </li>
+                                        <li>
+                                            <form asp-action="SetStatus" asp-route-id="@e.Id" asp-route-status="@((int)EnrollmentStatus.Cancelled)" method="post">
+                                                <button type="submit" class="dropdown-item"><i class="bi bi-x-circle text-danger"></i> Set Cancelled</button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </div>
+                                <form asp-action="Delete" asp-route-id="@e.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Page @Model.Page of @Model.TotalPages (@Model.TotalCount total)</span>
+            <div class="btn-group">
+                @for (int p = 1; p <= Model.TotalPages; p++)
+                {
+                    <a class="btn btn-sm @(p == Model.Page ? "btn-primary" : "btn-outline-secondary")"
+                       asp-action="Index" asp-route-page="@p" asp-route-pageSize="@Model.PageSize"
+                       asp-route-status="@ViewBag.StatusValue" asp-route-search="@ViewBag.Search">@p</a>
+                }
+            </div>
+        </div>
+    }
+</div>
